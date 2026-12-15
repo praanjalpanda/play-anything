@@ -17,19 +17,10 @@ body {
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
 }
-body::before {
-  content: ""; position: fixed; inset: auto 0 0 0; height: 45vh; z-index: -1; pointer-events: none;
-  background-image: linear-gradient(#ff3d8b40 2px, transparent 2px), linear-gradient(90deg, #ff3d8b40 2px, transparent 2px);
-  background-size: 60px 60px;
-  transform: perspective(300px) rotateX(60deg); transform-origin: bottom;
-  mask-image: linear-gradient(to top, #000 10%, transparent);
-  animation: grid-run 2.5s linear infinite;
-}
 body::after {
   content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none;
   background: repeating-linear-gradient(to bottom, #0000 0 2px, #0000002e 2px 4px);
 }
-@keyframes grid-run { to { background-position: 0 60px; } }
 a { color: inherit; text-decoration: none; }
 .sprite { display: block; image-rendering: pixelated; flex-shrink: 0; }
 
@@ -313,5 +304,5 @@ ul.plain { padding-left: 20px; line-height: 1.9; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-24px) scale(.7); } 10% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before, .title { animation: none; }
+  .title { animation: none; }
 }
