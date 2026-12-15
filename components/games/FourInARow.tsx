@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { finish, sfx } from "@/lib/arcade";
 
 const W = 7, H = 6;
 const fresh = () => ({ board: Array<number>(W * H).fill(0), turn: 1, winner: 0, draw: false });
@@ -32,23 +33,30 @@ export default function FourInARow() {
     const board = [...g.board];
     const i = r * W + c;
     board[i] = g.turn;
-    if (connects(board, i)) setG({ ...g, board, winner: g.turn });
-    else setG({ board, turn: 3 - g.turn, winner: 0, draw: board.every(Boolean) });
+    if (connects(board, i)) {
+      setG({ ...g, board, winner: g.turn });
+      finish("four-in-a-row", "win");
+    } else {
+      const draw = board.every(Boolean);
+      setG({ board, turn: 3 - g.turn, winner: 0, draw });
+      if (draw) finish("four-in-a-row", "draw");
+      else sfx.place();
+    }
   };
 
-  const name = (p: number) => (p === 1 ? "Red" : "Yellow");
+  const name = (p: number) => (p === 1 ? <span className="pk">PINK</span> : <span className="gd">GOLD</span>);
 
   return (
     <>
-      <p className="status">{g.winner ? `${name(g.winner)} wins!` : g.draw ? "Draw" : `${name(g.turn)} to move`}</p>
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${W}, 1fr)` }}>
+      <p className="status">{g.winner ? <>{name(g.winner)} WINS!</> : g.draw ? "DRAW!" : <>{name(g.turn)} TO MOVE</>}</p>
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${W}, 1fr)`, width: "min(100%, 480px)" }}>
         {g.board.map((p, i) => (
           <button key={i} className="cell" onClick={() => drop(i % W)} aria-label={`column ${(i % W) + 1}`}>
-            {p > 0 && <span className={`disc p${p}`} />}
+            {p > 0 && <span className={`disc drop p${p}`} style={{ "--r": Math.floor(i / W) } as CSSProperties} />}
           </button>
         ))}
       </div>
-      <div className="row"><button onClick={() => setG(fresh())}>Restart</button></div>
+      <div className="row"><button onClick={() => setG(fresh())}>↻ Rematch</button></div>
     </>
   );
 }

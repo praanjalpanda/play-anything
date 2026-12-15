@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { finish, sfx } from "@/lib/arcade";
 
 const DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
@@ -29,7 +30,8 @@ function flips(board: number[], i: number, p: number) {
 }
 
 const hasMove = (board: number[], p: number) => board.some((_, i) => flips(board, i, p).length > 0);
-const name = (p: number) => (p === 1 ? "Black" : "White");
+const count = (board: number[], p: number) => board.filter((v) => v === p).length;
+const name = (p: number) => (p === 1 ? "BLACK" : "WHITE");
 
 export default function Flip() {
   const [g, setG] = useState(fresh);
@@ -41,27 +43,40 @@ export default function Flip() {
     const board = [...g.board];
     for (const k of [i, ...f]) board[k] = g.turn;
     const other = 3 - g.turn;
-    if (hasMove(board, other)) setG({ board, turn: other, note: "", over: false });
-    else if (hasMove(board, g.turn)) setG({ board, turn: g.turn, note: `${name(other)} has no move and passes.`, over: false });
-    else setG({ board, turn: g.turn, note: "", over: true });
+    if (hasMove(board, other)) {
+      setG({ board, turn: other, note: "", over: false });
+      sfx.flip();
+    } else if (hasMove(board, g.turn)) {
+      setG({ board, turn: g.turn, note: `${name(other)} has no move and passes.`, over: false });
+      sfx.flip();
+    } else {
+      setG({ board, turn: g.turn, note: "", over: true });
+      finish("flip", count(board, 1) === count(board, 2) ? "draw" : "win");
+    }
   };
 
-  const black = g.board.filter((v) => v === 1).length;
-  const white = g.board.filter((v) => v === 2).length;
-  const result = black === white ? "Draw" : `${black > white ? "Black" : "White"} wins!`;
+  const black = count(g.board, 1), white = count(g.board, 2);
 
   return (
     <>
-      <p className="status">Black {black} · White {white} — {g.over ? result : `${name(g.turn)} to move`}</p>
-      {g.note && <p className="muted">{g.note}</p>}
-      <div className="grid" style={{ gridTemplateColumns: "repeat(8, 1fr)", gap: 2 }}>
+      <div className="teams">
+        <div className={`team ${!g.over && g.turn === 1 ? "on" : ""}`}>BLACK<b>{black}</b></div>
+        <div className={`team ${!g.over && g.turn === 2 ? "on" : ""}`}>WHITE<b>{white}</b></div>
+      </div>
+      {g.over && <p className="status">{black === white ? "DRAW!" : `${black > white ? "BLACK" : "WHITE"} WINS!`}</p>}
+      {g.note && <p className="muted" style={{ textAlign: "center" }}>{g.note}</p>}
+      <div className="grid felt" style={{ gridTemplateColumns: "repeat(8, 1fr)", gap: 3, width: "min(100%, 480px)" }}>
         {g.board.map((p, i) => (
-          <button key={i} className="cell" style={{ borderRadius: 4, background: "#2b5d3a" }} onClick={() => play(i)}>
-            {p ? <span className={`disc ${p === 1 ? "black" : "white"}`} /> : !g.over && flips(g.board, i, g.turn).length > 0 && <span className="hint" />}
+          <button key={i} className="cell" onClick={() => play(i)}>
+            {p ? (
+              <span key={p} className={`disc flipdisc ${p === 1 ? "black" : "white"}`} />
+            ) : (
+              !g.over && flips(g.board, i, g.turn).length > 0 && <span className="hint" />
+            )}
           </button>
         ))}
       </div>
-      <div className="row"><button onClick={() => setG(fresh())}>Restart</button></div>
+      <div className="row"><button onClick={() => setG(fresh())}>↻ Rematch</button></div>
     </>
   );
 }

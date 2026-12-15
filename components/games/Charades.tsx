@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { clock, shuffle, useCountdown } from "@/lib/timer";
+import { finish, sfx } from "@/lib/arcade";
 
 const WORDS = [
   "brushing teeth", "riding a bike", "elephant", "lost wifi", "cricket", "selfie", "dentist", "zombie",
@@ -28,24 +29,31 @@ export default function Charades() {
     start(ROUND);
   };
 
-  const finish = () => {
+  const nextTeam = () => {
     const next = [...scores];
     next[team] += got;
     setScores(next);
     setTeam(1 - team);
     setPlaying(false);
+    finish("charades", "done");
   };
 
-  const label = (t: number) => (t ? "Team B" : "Team A");
-  const board = <p className="status">Team A {scores[0]} · Team B {scores[1]}</p>;
+  const board = (
+    <div className="teams">
+      {["TEAM A", "TEAM B"].map((t, k) => (
+        <div key={t} className={`team ${team === k ? "on" : ""}`}>{t}<b>{scores[k]}</b></div>
+      ))}
+    </div>
+  );
 
   if (!playing)
     return (
       <>
         {board}
-        <div className="box">
-          <p>{label(team)}: pick one actor. Everyone else on the team guesses. No talking, no pointing at objects.</p>
-          <button className="primary" onClick={begin}>Start {ROUND}s round</button>
+        <div className="box" style={{ textAlign: "center" }}>
+          <p className="huge">TEAM {team ? "B" : "A"} UP</p>
+          <p className="muted">Pick one actor. Everyone else on the team guesses. No talking, no pointing at objects.</p>
+          <div className="row"><button className="primary xl" onClick={begin}>START {ROUND}s ▶</button></div>
         </div>
       </>
     );
@@ -54,9 +62,10 @@ export default function Charades() {
     return (
       <>
         {board}
-        <div className="box">
-          <p className="big">Time&apos;s up! {got} correct</p>
-          <button className="primary" onClick={finish}>Next team</button>
+        <div className="box" style={{ textAlign: "center" }}>
+          <p className="huge">TIME&apos;S UP!</p>
+          <p className="word">{got} correct</p>
+          <div className="row"><button className="primary xl" onClick={nextTeam}>BANK IT ▶</button></div>
         </div>
       </>
     );
@@ -65,11 +74,12 @@ export default function Charades() {
     <>
       {board}
       <div className="box">
-        <p className="muted">{label(team)} · {clock(left)} · {got} correct</p>
-        <p className="big">{deck[0]}</p>
+        <div className="timer"><div style={{ width: `${(left / ROUND) * 100}%` }} /></div>
+        <p className={`status ${left <= 10 ? "urgent" : ""}`}>{clock(left)} · {got} CORRECT</p>
+        <p key={deck[0] + got} className="word">{deck[0]}</p>
         <div className="row">
-          <button className="primary" onClick={() => { setGot(got + 1); setDeck(deck.length > 1 ? deck.slice(1) : shuffle(WORDS)); }}>Got it</button>
-          <button onClick={() => setDeck(deck.length > 1 ? [...deck.slice(1), deck[0]] : deck)}>Skip</button>
+          <button className="primary xl" onClick={() => { sfx.score(); setGot(got + 1); setDeck(deck.length > 1 ? deck.slice(1) : shuffle(WORDS)); }}>GOT IT ✓</button>
+          <button className="xl" onClick={() => setDeck(deck.length > 1 ? [...deck.slice(1), deck[0]] : deck)}>SKIP ✗</button>
         </div>
       </div>
     </>

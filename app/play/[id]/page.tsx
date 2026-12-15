@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense, type ComponentType } from "react";
-import { games } from "@/lib/games";
+import { Suspense, type ComponentType, type CSSProperties } from "react";
+import { games, playersLabel } from "@/lib/games";
+import Sprite from "@/components/Sprite";
 import TicTacToe from "@/components/games/TicTacToe";
 import FourInARow from "@/components/games/FourInARow";
 import DotsAndBoxes from "@/components/games/DotsAndBoxes";
@@ -40,13 +41,19 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const Board = boards[id];
   if (!game || !Board) notFound();
 
+  const accent = { "--c": game.color } as CSSProperties;
+
   return (
     <>
-      <header>
-        <Link href="/" className="back">&larr;</Link>
-        <h1>{game.name}</h1>
-      </header>
-      <main>
+      <div className="game-head" style={accent}>
+        <Link href="/" className="btn small">◀ Back</Link>
+        <Sprite name={game.icon} size={52} className="game-head-icon" />
+        <div>
+          <h1>{game.name}</h1>
+          <small>{playersLabel(game)} players · {game.vibe}</small>
+        </div>
+      </div>
+      <main className="stage" style={accent}>
         <Board />
       </main>
     </>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { finish, sfx } from "@/lib/arcade";
 
 const N = 4;
 const fresh = () => ({ lines: {} as Record<string, number>, boxes: {} as Record<string, number>, turn: 1 });
+const tally = (boxes: Record<string, number>) => [1, 2].map((p) => Object.values(boxes).filter((v) => v === p).length);
 
 export default function DotsAndBoxes() {
   const [g, setG] = useState(fresh);
@@ -25,11 +27,15 @@ export default function DotsAndBoxes() {
       }
     }
     setG({ lines, boxes, turn: scored ? g.turn : 3 - g.turn });
+    const [a, b] = tally(boxes);
+    if (a + b === N * N) finish("dots-and-boxes", a === b ? "draw" : "win");
+    else if (scored) sfx.score();
+    else sfx.place();
   };
 
-  const score = [1, 2].map((p) => Object.values(g.boxes).filter((v) => v === p).length);
-  const done = score[0] + score[1] === N * N;
-  const track = Array.from({ length: 2 * N + 1 }, (_, i) => (i % 2 ? "1fr" : "10px")).join(" ");
+  const [a, b] = tally(g.boxes);
+  const done = a + b === N * N;
+  const track = Array.from({ length: 2 * N + 1 }, (_, i) => (i % 2 ? "1fr" : "12px")).join(" ");
 
   const cells = [];
   for (let i = 0; i <= 2 * N; i++) {
@@ -48,12 +54,13 @@ export default function DotsAndBoxes() {
 
   return (
     <>
-      <p className="status">
-        Red {score[0]} · Yellow {score[1]} —{" "}
-        {done ? (score[0] === score[1] ? "Draw" : `${score[0] > score[1] ? "Red" : "Yellow"} wins!`) : `${g.turn === 1 ? "Red" : "Yellow"} to move`}
-      </p>
+      <div className="teams">
+        <div className={`team ${!done && g.turn === 1 ? "on" : ""}`}><span className="pk">PINK</span><b>{a}</b></div>
+        <div className={`team ${!done && g.turn === 2 ? "on" : ""}`}><span className="gd">GOLD</span><b>{b}</b></div>
+      </div>
+      {done && <p className="status">{a === b ? "DRAW!" : a > b ? <><span className="pk">PINK</span> WINS!</> : <><span className="gd">GOLD</span> WINS!</>}</p>}
       <div className="dots" style={{ gridTemplateColumns: track, gridTemplateRows: track }}>{cells}</div>
-      <div className="row"><button onClick={() => setG(fresh())}>Restart</button></div>
+      <div className="row"><button onClick={() => setG(fresh())}>↻ Rematch</button></div>
     </>
   );
 }

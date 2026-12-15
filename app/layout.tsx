@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Press_Start_2P, Rubik } from "next/font/google";
+import Hud from "@/components/Hud";
+import FxLayer from "@/components/FxLayer";
 import "./globals.css";
+
+const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel" });
+const body = Rubik({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
   title: "Play Anything",
@@ -8,13 +14,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14161c",
+  themeColor: "#0c0a1d",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${pixel.variable} ${body.variable}`}>
+      <body>
+        <Hud />
+        {children}
+        <FxLayer />
+      </body>
     </html>
   );
 }

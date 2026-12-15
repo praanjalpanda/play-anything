@@ -1,23 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import PassReveal from "@/components/PassReveal";
+import PassReveal, { type SecretCard } from "@/components/PassReveal";
 import { shuffle } from "@/lib/timer";
+import { finish } from "@/lib/arcade";
+import type { SpriteName } from "@/lib/sprites";
+
+type Role = "Mafia" | "Doctor" | "Detective" | "Villager";
+const ICON: Record<Role, SpriteName> = { Mafia: "mafia", Doctor: "doctor", Detective: "outsider", Villager: "villager" };
 
 export default function Mafia() {
   const [players, setPlayers] = useState(8);
   const [mafia, setMafia] = useState(2);
   const [doctor, setDoctor] = useState(true);
   const [detective, setDetective] = useState(true);
-  const [roles, setRoles] = useState<string[] | null>(null);
+  const [roles, setRoles] = useState<Role[] | null>(null);
   const [dealt, setDealt] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
 
-  const specials = [...Array(mafia).fill("Mafia"), ...(doctor ? ["Doctor"] : []), ...(detective ? ["Detective"] : [])];
+  const specials: Role[] = [...Array<Role>(mafia).fill("Mafia"), ...(doctor ? ["Doctor" as const] : []), ...(detective ? ["Detective" as const] : [])];
   const valid = specials.length < players && mafia * 2 < players;
 
   const deal = () => {
-    setRoles(shuffle([...specials, ...Array(players - specials.length).fill("Villager")]));
+    setRoles(shuffle([...specials, ...Array<Role>(players - specials.length).fill("Villager")]));
     setDealt(false);
     setShowRoles(false);
   };
@@ -25,21 +30,28 @@ export default function Mafia() {
   if (!roles)
     return (
       <div className="box">
-        <p>One person is the moderator and doesn&apos;t play. Pass the phone around so everyone sees their role, then give it to the moderator.</p>
-        <div className="row">Players <input type="number" min={5} max={20} value={players} onChange={(e) => setPlayers(Math.min(20, Math.max(5, +e.target.value)))} /></div>
-        <div className="row">Mafia <input type="number" min={1} max={6} value={mafia} onChange={(e) => setMafia(Math.min(6, Math.max(1, +e.target.value)))} /></div>
-        <div className="row"><label><input type="checkbox" checked={doctor} onChange={(e) => setDoctor(e.target.checked)} /> Doctor (saves one person each night)</label></div>
-        <div className="row"><label><input type="checkbox" checked={detective} onChange={(e) => setDetective(e.target.checked)} /> Detective (checks one person each night)</label></div>
-        {!valid && <p className="muted">Mafia must be fewer than half the players.</p>}
-        <button className="primary" disabled={!valid} onClick={deal}>Deal roles</button>
+        <p>One person is the <b className="gd">moderator</b> and doesn&apos;t play. Pass the phone around so everyone sees their role in secret, then hand it to the moderator.</p>
+        <div className="row" style={{ justifyContent: "flex-start" }}>
+          <span>Players</span>
+          <input type="number" min={5} max={20} value={players} onChange={(e) => setPlayers(Math.min(20, Math.max(5, +e.target.value)))} />
+          <span>Mafia</span>
+          <input type="number" min={1} max={6} value={mafia} onChange={(e) => setMafia(Math.min(6, Math.max(1, +e.target.value)))} />
+        </div>
+        <label><input type="checkbox" checked={doctor} onChange={(e) => setDoctor(e.target.checked)} /> Doctor: saves one person each night</label>
+        <label style={{ marginTop: 10 }}><input type="checkbox" checked={detective} onChange={(e) => setDetective(e.target.checked)} /> Detective: checks one person each night</label>
+        {!valid && <p className="pk">Mafia must be fewer than half the players.</p>}
+        <div className="row"><button className="primary xl" disabled={!valid} onClick={deal}>DEAL ROLES ▶</button></div>
       </div>
     );
 
-  if (!dealt) return <PassReveal cards={roles} onDone={() => setDealt(true)} />;
+  if (!dealt) {
+    const cards: SecretCard[] = roles.map((r) => ({ icon: ICON[r], label: r.toUpperCase() }));
+    return <PassReveal cards={cards} onDone={() => { setDealt(true); finish("mafia", "done"); }} />;
+  }
 
   return (
     <div className="box">
-      <p className="status">Moderator script</p>
+      <p className="status">MODERATOR SCRIPT</p>
       <ul className="plain">
         <li>Night: everyone closes their eyes.</li>
         <li>Mafia, open your eyes and silently pick someone to kill. Mafia, close your eyes.</li>
@@ -53,7 +65,7 @@ export default function Mafia() {
         <button onClick={() => setShowRoles(!showRoles)}>{showRoles ? "Hide" : "Show"} all roles</button>
         <button onClick={() => setRoles(null)}>New game</button>
       </div>
-      {showRoles && <ul className="plain">{roles.map((r, i) => <li key={i}>Player {i + 1}: {r}</li>)}</ul>}
+      {showRoles && <ul className="plain">{roles.map((r, i) => <li key={i}>Player {i + 1}: <b className={r === "Mafia" ? "pk" : ""}>{r}</b></li>)}</ul>}
     </div>
   );
 }
