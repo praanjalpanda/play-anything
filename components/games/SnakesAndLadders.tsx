@@ -80,7 +80,7 @@ export default function SnakesAndLadders() {
   return (
     <>
       <p className="status">
-        {winner >= 0 ? `PLAYER ${winner + 1} WINS!` : <>PLAYER {turn + 1}&apos;S TURN <span className={`tok p${turn + 1}`} /></>}
+        {winner >= 0 ? `PLAYER ${winner + 1} WINS!` : <>PLAYER {turn + 1}&apos;S TURN <span className={`tok p${turn + 1}`}>{turn + 1}</span></>}
       </p>
       <div className="dice-row">
         <div className={`die ${rolling ? "rolling" : ""}`}>
@@ -94,7 +94,7 @@ export default function SnakesAndLadders() {
           <div key={n} className={`sq ${JUMPS[n] ? (JUMPS[n] > n ? "up" : "down") : ""}`}>
             {n}{JUMPS[n] ? ` ${JUMPS[n] > n ? "↑" : "↓"}${JUMPS[n]}` : ""}
             <div className="tokens">
-              {pos.map((p, k) => p === n && <span key={k} className={`tok p${k + 1}`} />)}
+              {pos.map((p, k) => p === n && <span key={k} className={`tok p${k + 1}`}>{k + 1}</span>)}
             </div>
           </div>
         ))}

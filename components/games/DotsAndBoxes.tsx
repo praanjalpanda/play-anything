@@ -48,7 +48,10 @@ export default function DotsAndBoxes() {
       } else if (j % 2 === 0) {
         const key = `v${r},${c}`;
         cells.push(<button key={key} className={`line p${g.lines[key] ?? 0}`} onClick={() => take(key, r, c, false)} />);
-      } else cells.push(<span key={`${i}-${j}`} className={`box-cell p${g.boxes[`${r},${c}`] ?? 0}`} />);
+      } else {
+        const owner = g.boxes[`${r},${c}`] ?? 0;
+        cells.push(<span key={`${i}-${j}`} className={`box-cell p${owner}`}>{owner ? (owner === 1 ? "P" : "G") : ""}</span>);
+      }
     }
   }
 

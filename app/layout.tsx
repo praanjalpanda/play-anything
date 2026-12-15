@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Press_Start_2P, Rubik } from "next/font/google";
 import Hud from "@/components/Hud";
 import FxLayer from "@/components/FxLayer";
+import Navigator from "@/components/Navigator";
 import "./globals.css";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel" });
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0c0a1d",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Hud />
         <div id="shake">{children}</div>
         <FxLayer />
+        <Navigator />
       </body>
     </html>
   );
