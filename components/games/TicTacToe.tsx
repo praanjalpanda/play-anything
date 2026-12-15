@@ -32,7 +32,7 @@ export default function TicTacToe() {
       </p>
       <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", width: "min(100%, 360px)" }}>
         {board.map((v, i) => (
-          <button key={i} className={`cell ${line?.includes(i) ? "win" : ""}`} onClick={() => play(i)}>
+          <button key={i} className={`cell ${line?.includes(i) ? "win" : ""}`} onClick={() => play(i)} aria-label={`Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${v || "empty"}`}>
             {v && <span className={`mark ${v.toLowerCase()}`}>{v}</span>}
           </button>
         ))}

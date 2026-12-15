@@ -32,10 +32,8 @@ export default function Mafia() {
       <div className="box">
         <p>One person is the <b className="gd">moderator</b> and doesn&apos;t play. Pass the phone around so everyone sees their role in secret, then hand it to the moderator.</p>
         <div className="row" style={{ justifyContent: "flex-start" }}>
-          <span>Players</span>
-          <input type="number" min={5} max={20} value={players} onChange={(e) => setPlayers(Math.min(20, Math.max(5, +e.target.value)))} />
-          <span>Mafia</span>
-          <input type="number" min={1} max={6} value={mafia} onChange={(e) => setMafia(Math.min(6, Math.max(1, +e.target.value)))} />
+          <label>Players <input type="number" min={5} max={20} value={players} onChange={(e) => setPlayers(Math.min(20, Math.max(5, +e.target.value)))} /></label>
+          <label>Mafia <input type="number" min={1} max={6} value={mafia} onChange={(e) => setMafia(Math.min(6, Math.max(1, +e.target.value)))} /></label>
         </div>
         <label><input type="checkbox" checked={doctor} onChange={(e) => setDoctor(e.target.checked)} /> Doctor: saves one person each night</label>
         <label style={{ marginTop: 10 }}><input type="checkbox" checked={detective} onChange={(e) => setDetective(e.target.checked)} /> Detective: checks one person each night</label>

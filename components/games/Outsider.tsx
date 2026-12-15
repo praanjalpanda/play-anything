@@ -44,8 +44,7 @@ export default function Outsider() {
       <div className="box">
         <p>Everyone sees the same secret place, except one player: <b className="pk">the Outsider</b>. Take turns asking each other questions about it. The Outsider bluffs and tries to work out the place. Everyone else tries to catch them.</p>
         <div className="row">
-          <span>Players</span>
-          <input type="number" min={3} max={12} value={players} onChange={(e) => setPlayers(Math.min(12, Math.max(3, +e.target.value)))} />
+          <label>Players <input type="number" min={3} max={12} value={players} onChange={(e) => setPlayers(Math.min(12, Math.max(3, +e.target.value)))} /></label>
           <button className="primary" onClick={deal}>DEAL CARDS ▶</button>
         </div>
       </div>

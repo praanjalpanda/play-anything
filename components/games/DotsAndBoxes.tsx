@@ -37,6 +37,7 @@ export default function DotsAndBoxes() {
   const done = a + b === N * N;
   const track = Array.from({ length: 2 * N + 1 }, (_, i) => (i % 2 ? "1fr" : "12px")).join(" ");
 
+  const owner = (key: string) => (g.lines[key] ? `, taken by ${g.lines[key] === 1 ? "pink" : "gold"}` : "");
   const cells = [];
   for (let i = 0; i <= 2 * N; i++) {
     for (let j = 0; j <= 2 * N; j++) {
@@ -44,10 +45,10 @@ export default function DotsAndBoxes() {
       if (i % 2 === 0 && j % 2 === 0) cells.push(<span key={`${i}-${j}`} className="dot" />);
       else if (i % 2 === 0) {
         const key = `h${r},${c}`;
-        cells.push(<button key={key} className={`line p${g.lines[key] ?? 0}`} onClick={() => take(key, r, c, true)} />);
+        cells.push(<button key={key} className={`line p${g.lines[key] ?? 0}`} onClick={() => take(key, r, c, true)} aria-label={`Horizontal line ${r + 1}, segment ${c + 1}${owner(key)}`} />);
       } else if (j % 2 === 0) {
         const key = `v${r},${c}`;
-        cells.push(<button key={key} className={`line p${g.lines[key] ?? 0}`} onClick={() => take(key, r, c, false)} />);
+        cells.push(<button key={key} className={`line p${g.lines[key] ?? 0}`} onClick={() => take(key, r, c, false)} aria-label={`Vertical line ${c + 1}, segment ${r + 1}${owner(key)}`} />);
       } else {
         const owner = g.boxes[`${r},${c}`] ?? 0;
         cells.push(<span key={`${i}-${j}`} className={`box-cell p${owner}`}>{owner ? (owner === 1 ? "P" : "G") : ""}</span>);

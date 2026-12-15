@@ -69,7 +69,7 @@ export default function Flip() {
       {g.note && <p className="muted" style={{ textAlign: "center" }}>{g.note}</p>}
       <div className="grid felt" style={{ gridTemplateColumns: "repeat(8, 1fr)", gap: 3, width: "min(100%, 480px)" }}>
         {g.board.map((p, i) => (
-          <button key={i} className="cell" onClick={() => play(i)}>
+          <button key={i} className="cell" onClick={() => play(i)} aria-label={`Row ${Math.floor(i / 8) + 1}, column ${(i % 8) + 1}: ${p ? name(p).toLowerCase() : flips(g.board, i, g.turn).length ? "empty, valid move" : "empty"}`}>
             {p ? (
               <span key={p} className={`disc flipdisc ${p === 1 ? "black" : "white"}`} />
             ) : (
