@@ -9,6 +9,9 @@ import Outsider from "./Outsider";
 import Mafia from "./Mafia";
 import { Fishbowl, ForbiddenWords, NeverHaveIEver, Werewolf, WhoAmI, WinkMurder, WouldYouRather, TwoTruths } from "./party";
 import { Antakshari, Hangman, NamePlaceAnimalThing, Trivia, TwentyQuestions, WordChain } from "./words";
+import { Achi, Dara, Morabaraba, NineMensMorris, PongHauKi, Tapatan } from "./mill";
+import { Gomoku, Hex, Sim, UltimateTicTacToe } from "./grids";
+import { Kalah, Oware, Pallanguzhi } from "./mancala";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -33,4 +36,17 @@ export const boards: Record<string, ComponentType> = {
   trivia: Trivia,
   werewolf: Werewolf,
   "wink-murder": WinkMurder,
+  "nine-mens-morris": NineMensMorris,
+  morabaraba: Morabaraba,
+  achi: Achi,
+  tapatan: Tapatan,
+  dara: Dara,
+  "pong-hau-ki": PongHauKi,
+  gomoku: Gomoku,
+  "ultimate-tic-tac-toe": UltimateTicTacToe,
+  hex: Hex,
+  sim: Sim,
+  kalah: Kalah,
+  oware: Oware,
+  pallanguzhi: Pallanguzhi,
 };
