@@ -44,8 +44,8 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const accent = { "--c": game.color } as CSSProperties;
 
   return (
-    <>
-      <div className="game-head" style={accent}>
+    <div className="game-screen" style={accent}>
+      <div className="game-head">
         <Link href="/" className="btn small">◀ Back</Link>
         <Sprite name={game.icon} size={52} className="game-head-icon" />
         <div>
@@ -53,9 +53,9 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
           <small>{playersLabel(game)} players · {game.vibe}</small>
         </div>
       </div>
-      <main className="stage" style={accent}>
+      <main className="stage">
         <Board />
       </main>
-    </>
+    </div>
   );
 }

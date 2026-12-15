@@ -24,9 +24,3 @@ export const games: GameInfo[] = [
 
 export const playersLabel = (g: GameInfo) => (g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`);
 
-export const filters = [
-  { id: "all", label: "All games", fits: () => true },
-  { id: "2", label: "1v1", fits: (g: GameInfo) => g.min <= 2 },
-  { id: "3-4", label: "3–4 players", fits: (g: GameInfo) => g.min <= 4 && g.max >= 3 },
-  { id: "group", label: "Squad 5+", fits: (g: GameInfo) => g.max >= 5 },
-];
