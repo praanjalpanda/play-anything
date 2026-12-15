@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { clock, shuffle, useCountdown } from "@/lib/timer";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const WORDS = [
   "brushing teeth", "riding a bike", "elephant", "lost wifi", "cricket", "selfie", "dentist", "zombie",
@@ -78,7 +78,7 @@ export default function Charades() {
         <p className={`status ${left <= 10 ? "urgent" : ""}`}>{clock(left)} · {got} CORRECT</p>
         <p key={deck[0] + got} className="word">{deck[0]}</p>
         <div className="row">
-          <button className="primary xl" onClick={() => { sfx.score(); setGot(got + 1); setDeck(deck.length > 1 ? deck.slice(1) : shuffle(WORDS)); }}>GOT IT ✓</button>
+          <button className="primary xl" onClick={() => { feedback("medium", sfx.score, "+1"); setGot(got + 1); setDeck(deck.length > 1 ? deck.slice(1) : shuffle(WORDS)); }}>GOT IT ✓</button>
           <button className="xl" onClick={() => setDeck(deck.length > 1 ? [...deck.slice(1), deck[0]] : deck)}>SKIP ✗</button>
         </div>
       </div>

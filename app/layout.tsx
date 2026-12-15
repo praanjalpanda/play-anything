@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${pixel.variable} ${body.variable}`}>
       <body>
         <Hud />
-        {children}
+        <div id="shake">{children}</div>
         <FxLayer />
       </body>
     </html>

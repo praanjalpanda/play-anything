@@ -140,6 +140,16 @@ export const SPRITES = {
     "..WW.R..R.",
     "...W......",
   ],
+  gear: [
+    "...LL...",
+    ".L.LL.L.",
+    "..LLLL..",
+    "LLL..LLL",
+    "LLL..LLL",
+    "..LLLL..",
+    ".L.LL.L.",
+    "...LL...",
+  ],
   lock: [
     "..LLLL..",
     ".L....L.",

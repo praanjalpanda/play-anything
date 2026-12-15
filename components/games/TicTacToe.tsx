@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const empty = () => Array<string>(9).fill("");
@@ -20,7 +20,7 @@ export default function TicTacToe() {
     setBoard(next);
     if (lineOf(next)) finish("tic-tac-toe", "win");
     else if (next.every(Boolean)) finish("tic-tac-toe", "draw");
-    else sfx.place();
+    else feedback("small", sfx.place);
   };
 
   const who = (m: string) => <span className={m === "X" ? "pk" : "cy"}>{m}</span>;

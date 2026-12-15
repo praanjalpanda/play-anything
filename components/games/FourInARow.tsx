@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const W = 7, H = 6;
 const fresh = () => ({ board: Array<number>(W * H).fill(0), turn: 1, winner: 0, draw: false });
@@ -40,7 +40,7 @@ export default function FourInARow() {
       const draw = board.every(Boolean);
       setG({ board, turn: 3 - g.turn, winner: 0, draw });
       if (draw) finish("four-in-a-row", "draw");
-      else sfx.place();
+      else feedback("small", sfx.place);
     }
   };
 

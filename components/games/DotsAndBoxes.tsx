@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const N = 4;
 const fresh = () => ({ lines: {} as Record<string, number>, boxes: {} as Record<string, number>, turn: 1 });
@@ -19,18 +19,18 @@ export default function DotsAndBoxes() {
     const lines = { ...g.lines, [key]: g.turn };
     const boxes = { ...g.boxes };
     const neighbours = horizontal ? [[r - 1, c], [r, c]] : [[r, c - 1], [r, c]];
-    let scored = false;
+    let scored = 0;
     for (const [br, bc] of neighbours) {
       if (!boxes[`${br},${bc}`] && closed(lines, br, bc)) {
         boxes[`${br},${bc}`] = g.turn;
-        scored = true;
+        scored++;
       }
     }
-    setG({ lines, boxes, turn: scored ? g.turn : 3 - g.turn });
+    setG({ lines, boxes, turn: scored > 0 ? g.turn : 3 - g.turn });
     const [a, b] = tally(boxes);
     if (a + b === N * N) finish("dots-and-boxes", a === b ? "draw" : "win");
-    else if (scored) sfx.score();
-    else sfx.place();
+    else if (scored) feedback("medium", sfx.score, `+${scored}`);
+    else feedback("small", sfx.place);
   };
 
   const [a, b] = tally(g.boxes);

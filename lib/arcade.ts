@@ -2,12 +2,19 @@ import { useSyncExternalStore } from "react";
 import { games } from "@/lib/games";
 import type { SpriteName } from "@/lib/sprites";
 
-export type Save = { xp: number; wins: number; played: Record<string, number>; badges: string[]; muted: boolean };
-type Fx = { kind: "toast"; icon: SpriteName; text: string } | { kind: "confetti"; power: number };
+export type Save = {
+  xp: number; wins: number; played: Record<string, number>; badges: string[];
+  muted: boolean; shake: number | null; reduceFlash: boolean;
+};
+export type Tier = "small" | "medium" | "large";
+type Fx =
+  | { kind: "toast"; icon: SpriteName; text: string }
+  | { kind: "confetti"; power: number }
+  | { kind: "juice"; tier: Tier; label?: string };
 type Badge = { id: string; icon: SpriteName; name: string; hint: string; test: (s: Save) => boolean };
 
 const KEY = "play-anything:save";
-const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false };
+const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false, shake: null, reduceFlash: false };
 let save = fresh;
 let loaded = false;
 const saveSubs = new Set<() => void>();
@@ -60,6 +67,16 @@ const fx = (e: Fx) => fxSubs.forEach((f) => f(e));
 const toast = (icon: SpriteName, text: string) => fx({ kind: "toast", icon, text });
 
 export const toggleMute = () => write({ ...read(), muted: !read().muted });
+export const setSettings = (patch: Partial<Pick<Save, "shake" | "reduceFlash">>) => write({ ...read(), ...patch });
+export const settings = () => read();
+// null = follow the OS reduced-motion setting until the player picks a value
+export const shakeStrength = (s: Save) =>
+  s.shake ?? (typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1);
+
+export function feedback(tier: Tier, sound?: () => void, label?: string) {
+  sound?.();
+  fx({ kind: "juice", tier, label });
+}
 
 let audio: AudioContext | null = null;
 function tone(notes: number[], step: number, type: OscillatorType = "square") {
@@ -104,12 +121,12 @@ export function finish(gameId: string, outcome: "win" | "draw" | "done") {
   next.badges = [...cur.badges, ...unlocked.map((b) => b.id)];
   write(next);
 
-  sfx.win();
+  feedback(outcome === "win" ? "large" : "medium", sfx.win);
   fx({ kind: "confetti", power: outcome === "win" ? 1 : 0.5 });
   toast("bolt", `+${gain} XP`);
   if (levelOf(next.xp) > levelOf(cur.xp)) {
     setTimeout(() => {
-      sfx.level();
+      feedback("large", sfx.level);
       fx({ kind: "confetti", power: 2 });
       toast("levelup", `Level ${levelOf(next.xp)}: ${rankOf(levelOf(next.xp))}!`);
     }, 700);

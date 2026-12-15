@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
@@ -32,6 +32,8 @@ function flips(board: number[], i: number, p: number) {
 const hasMove = (board: number[], p: number) => board.some((_, i) => flips(board, i, p).length > 0);
 const count = (board: number[], p: number) => board.filter((v) => v === p).length;
 const name = (p: number) => (p === 1 ? "BLACK" : "WHITE");
+const juice = (flipped: number) =>
+  flipped >= 4 ? feedback("medium", sfx.flip, `+${flipped}`) : feedback("small", sfx.flip);
 
 export default function Flip() {
   const [g, setG] = useState(fresh);
@@ -45,10 +47,10 @@ export default function Flip() {
     const other = 3 - g.turn;
     if (hasMove(board, other)) {
       setG({ board, turn: other, note: "", over: false });
-      sfx.flip();
+      juice(f.length);
     } else if (hasMove(board, g.turn)) {
       setG({ board, turn: g.turn, note: `${name(other)} has no move and passes.`, over: false });
-      sfx.flip();
+      juice(f.length);
     } else {
       setG({ board, turn: g.turn, note: "", over: true });
       finish("flip", count(board, 1) === count(board, 2) ? "draw" : "win");

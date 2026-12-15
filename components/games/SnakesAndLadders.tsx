@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finish, sfx } from "@/lib/arcade";
+import { feedback, finish, sfx } from "@/lib/arcade";
 
 const JUMPS: Record<number, number> = {
   4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91,
@@ -39,14 +39,13 @@ export default function SnakesAndLadders() {
     if (to > 100) {
       to = from;
       msg += ", needs an exact roll";
-      sfx.place();
+      feedback("small", sfx.place);
     } else if (JUMPS[to]) {
       const up = JUMPS[to] > to;
       msg += up ? `, LADDER up to ${JUMPS[to]}!` : `, SNAKE! down to ${JUMPS[to]}`;
+      feedback("medium", up ? sfx.up : sfx.down, `${up ? "+" : ""}${JUMPS[to] - to}`);
       to = JUMPS[to];
-      if (up) sfx.up();
-      else sfx.down();
-    } else sfx.place();
+    } else feedback("small", sfx.place);
     const next = [...pos];
     next[turn] = to;
     setPos(next);

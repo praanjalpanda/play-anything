@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Sprite from "@/components/Sprite";
-import { sfx } from "@/lib/arcade";
+import { feedback, sfx } from "@/lib/arcade";
 import type { SpriteName } from "@/lib/sprites";
 
 export type SecretCard = { icon: SpriteName; label: string };
@@ -26,7 +26,7 @@ export default function PassReveal({ cards, onDone }: { cards: SecretCard[]; onD
         className={`flip-card ${shown ? "flipped" : ""}`}
         onClick={() => {
           if (shown) return;
-          sfx.flip();
+          feedback("small", sfx.flip);
           setShown(true);
         }}
       >
