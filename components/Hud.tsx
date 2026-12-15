@@ -35,6 +35,11 @@ export default function Hud() {
   return (
     <header className="hud">
       <Link href="/" className="logo">▶ PLAY<span>ANYTHING</span></Link>
+      <nav className="site-links" aria-label="Sections">
+        <Link href="/#games">Games</Link>
+        <Link href="/#how">How it works</Link>
+        <Link href="/#trophies">Trophies</Link>
+      </nav>
       <div className="hud-stats">
         <div className="lvl" title={rankOf(level)}><small>LV</small>{level}</div>
         <div className="xp" title={`${save.xp} XP total`}>

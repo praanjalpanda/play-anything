@@ -49,7 +49,7 @@ export default function FourInARow() {
   return (
     <>
       <p className="status">{g.winner ? <>{name(g.winner)} WINS!</> : g.draw ? "DRAW!" : <>{name(g.turn)} TO MOVE</>}</p>
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${W}, 1fr)`, width: "min(100%, 480px)" }}>
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${W}, 1fr)`, width: "min(100%, 600px)" }}>
         {g.board.map((p, i) => (
           <button key={i} className="cell" onClick={() => drop(i % W)} aria-label={`column ${(i % W) + 1}`}>
             {p > 0 && <span className={`disc drop p${p}`} style={{ "--r": Math.floor(i / W) } as CSSProperties} />}

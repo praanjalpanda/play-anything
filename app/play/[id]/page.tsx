@@ -54,7 +54,14 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
       <main className="stage">
-        <Board />
+        <div>
+          <Board />
+        </div>
+        <aside className="rules">
+          <h2>How to play</h2>
+          <ol>{game.rules.map((r) => <li key={r}>{r}</li>)}</ol>
+          <p className="muted">Finish a game to earn XP. Wins pay the most.</p>
+        </aside>
       </main>
     </div>
   );

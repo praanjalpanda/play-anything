@@ -6,13 +6,38 @@ import { useState, type CSSProperties, type PointerEvent } from "react";
 import { games, playersLabel, type GameInfo } from "@/lib/games";
 import { BADGES, sfx, useSave } from "@/lib/arcade";
 import Sprite from "@/components/Sprite";
+import type { SpriteName } from "@/lib/sprites";
+
+const TABS = [
+  { id: "all", label: "All games", fits: () => true },
+  { id: "duel", label: "1v1 duels", fits: (g: GameInfo) => g.max === 2 },
+  { id: "party", label: "Party night", fits: (g: GameInfo) => g.max > 2 },
+];
+
+// x/y in % of the hero, depth scales how far each sprite drifts with the mouse
+const FLOAT: { icon: SpriteName; x: number; y: number; size: number; depth: number }[] = [
+  { icon: "tic-tac-toe", x: 8, y: 18, size: 64, depth: 30 },
+  { icon: "four-in-a-row", x: 80, y: 12, size: 80, depth: -40 },
+  { icon: "snakes-and-ladders", x: 88, y: 62, size: 72, depth: 50 },
+  { icon: "charades", x: 4, y: 70, size: 76, depth: -30 },
+  { icon: "flip", x: 66, y: 80, size: 52, depth: 20 },
+  { icon: "outsider", x: 22, y: 86, size: 48, depth: -55 },
+  { icon: "mafia", x: 92, y: 32, size: 50, depth: 65 },
+  { icon: "dots-and-boxes", x: 30, y: 6, size: 44, depth: -20 },
+];
+
+const STEPS: { icon: SpriteName; title: string; text: string }[] = [
+  { icon: "dice", title: "Pick a game", text: "Eight games from quick duels to full party nights. Or hit Surprise me." },
+  { icon: "pin", title: "Share one screen", text: "Take turns on the same device. Secret roles are revealed one player at a time." },
+  { icon: "trophy", title: "Stack XP", text: "Every finished game earns XP, levels you up and unlocks trophies." },
+];
 
 function tilt(e: PointerEvent<HTMLElement>) {
   const r = e.currentTarget.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   const s = e.currentTarget.style;
-  s.setProperty("--rx", `${(0.5 - y) * 12}deg`);
-  s.setProperty("--ry", `${(x - 0.5) * 12}deg`);
+  s.setProperty("--rx", `${(0.5 - y) * 10}deg`);
+  s.setProperty("--ry", `${(x - 0.5) * 10}deg`);
   s.setProperty("--mx", `${x * 100}%`);
   s.setProperty("--my", `${y * 100}%`);
 }
@@ -22,92 +47,124 @@ function untilt(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--ry", "0deg");
 }
 
-const ROWS = [
-  { title: "1v1 Duels", hint: "Two players, one device", fits: (g: GameInfo) => g.max === 2 },
-  { title: "Party Night", hint: "Grab the squad", fits: (g: GameInfo) => g.max > 2 },
-];
+function parallax(e: PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--px", `${(e.clientX - r.left) / r.width - 0.5}`);
+  e.currentTarget.style.setProperty("--py", `${(e.clientY - r.top) / r.height - 0.5}`);
+}
 
 export default function Home() {
   const router = useRouter();
   const save = useSave();
+  const [tab, setTab] = useState("all");
   const [lit, setLit] = useState<string | null>(null);
-  const spotlight = games.reduce((a, b) => ((save.played[b.id] ?? 0) < (save.played[a.id] ?? 0) ? b : a));
-  const order = ROWS.flatMap((row) => games.filter(row.fits));
+  const shown = games.filter(TABS.find((t) => t.id === tab)!.fits);
+  const played = Object.keys(save.played).length;
 
   const surprise = () => {
-    const target = Math.floor(Math.random() * order.length);
-    const last = order.length * 2 + target;
+    document.getElementById("games")?.scrollIntoView({ behavior: "smooth" });
+    const target = Math.floor(Math.random() * shown.length);
+    const last = shown.length * 2 + target;
     const spin = (k: number) => {
-      setLit(order[k % order.length].id);
+      setLit(shown[k % shown.length].id);
       if (k === last) {
         sfx.win();
-        setTimeout(() => router.push(`/play/${order[target].id}`), 700);
+        setTimeout(() => router.push(`/play/${shown[target].id}`), 700);
         return;
       }
       sfx.tick();
-      setTimeout(() => spin(k + 1), 50 + k * k * 0.6);
+      setTimeout(() => spin(k + 1), 60 + k * k * 0.6);
     };
-    spin(0);
+    setTimeout(() => spin(0), 400);
   };
 
   return (
-    <main>
-      <section className="spotlight" style={{ "--c": spotlight.color, "--c2": spotlight.color2 } as CSSProperties}>
-        <div className="spot-copy">
-          <span className="kicker">{save.played[spotlight.id] ? "Play again" : "Spotlight · not played yet"}</span>
-          <h1>{spotlight.name}</h1>
-          <p>{spotlight.blurb}</p>
-          <div className="chips">
-            <span className="chip">{playersLabel(spotlight)} players</span>
-            <span className="chip">{spotlight.vibe}</span>
-          </div>
-          <div className="spot-actions">
-            <Link href={`/play/${spotlight.id}`} className="btn primary xl">Play now ▶</Link>
+    <main className="site">
+      <section className="hero" onPointerMove={parallax}>
+        {FLOAT.map((f) => (
+          <span
+            key={f.icon}
+            className="floater"
+            style={{ left: `${f.x}%`, top: `${f.y}%`, "--depth": f.depth } as CSSProperties}
+            aria-hidden
+          >
+            <Sprite name={f.icon} size={f.size} />
+          </span>
+        ))}
+        <div className="hero-copy">
+          <span className="kicker">8 games · 1 screen · 0 downloads</span>
+          <h1>Play anything.<br /><span>Together.</span></h1>
+          <p>Board games, bluffing games and party games for everyone in the room, right in the browser. Pick one and pass the screen around.</p>
+          <div className="hero-actions">
+            <a href="#games" className="btn primary xl">Browse games</a>
             <button className="xl" onClick={surprise} disabled={!!lit}>
-              <Sprite name="dice" size={24} className={lit ? "rolling" : ""} /> {lit ? "Rolling…" : "Surprise me"}
+              <Sprite name="dice" size={22} className={lit ? "rolling" : ""} /> {lit ? "Rolling…" : "Surprise me"}
             </button>
           </div>
-        </div>
-        <div className="spot-art" aria-hidden>
-          <span className="plate"><Sprite name={spotlight.icon} size={150} /></span>
+          <dl className="hero-stats">
+            <div><dt>Games</dt><dd>{games.length}</dd></div>
+            <div><dt>You&apos;ve tried</dt><dd>{played}/{games.length}</dd></div>
+            <div><dt>Trophies</dt><dd>{save.badges.length}/{BADGES.length}</dd></div>
+          </dl>
         </div>
       </section>
 
-      {ROWS.map((row) => (
-        <section key={row.title} className="shelf-row">
-          <h2 className="row-title">{row.title} <small>{row.hint}</small></h2>
-          <div className="tiles">
-            {games.filter(row.fits).map((g, i) => (
-              <Link
-                key={g.id}
-                href={`/play/${g.id}`}
-                className={`tile ${lit === g.id ? "lit" : ""}`}
-                style={{ "--c": g.color, "--c2": g.color2, "--i": i } as CSSProperties}
-                onPointerMove={tilt}
-                onPointerLeave={untilt}
-              >
-                <span className="tile-art">
-                  <span className="plate"><Sprite name={g.icon} size={72} /></span>
-                  {!save.played[g.id] && <span className="badge-new">NEW</span>}
-                  <span className="shine" />
-                </span>
-                <span className="tile-body">
-                  <b>{g.name}</b>
-                  <small>{playersLabel(g)} players · {g.vibe}</small>
-                  <small className="tile-blurb">{g.blurb}</small>
-                </span>
-                <span className="tile-foot">
-                  <span>{save.played[g.id] ? `Played ×${save.played[g.id]}` : "Never played"}</span>
-                  <span className="play-btn" aria-hidden>▶</span>
-                </span>
-              </Link>
+      <section id="games" className="section reveal">
+        <div className="section-head">
+          <h2>Pick your game</h2>
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+                {t.label} <span className="count">{games.filter(t.fits).length}</span>
+              </button>
             ))}
           </div>
-        </section>
-      ))}
+        </div>
+        <div className="bento">
+          {shown.map((g, i) => (
+            <Link
+              key={g.id}
+              href={`/play/${g.id}`}
+              className={`tile ${i === 0 ? "feature" : ""} ${lit === g.id ? "lit" : ""}`}
+              style={{ "--c": g.color, "--c2": g.color2, "--i": i } as CSSProperties}
+              onPointerMove={tilt}
+              onPointerLeave={untilt}
+            >
+              <span className="tile-art">
+                <span className="plate"><Sprite name={g.icon} size={i === 0 ? 110 : 72} /></span>
+                {!save.played[g.id] && <span className="badge-new">NEW</span>}
+                <span className="shine" />
+              </span>
+              <span className="tile-body">
+                <span className="tile-meta">{playersLabel(g)} players · {g.vibe}</span>
+                <b>{g.name}</b>
+                <span className="tile-blurb">{g.blurb}</span>
+                <span className="tile-cta">{save.played[g.id] ? `Play again · ×${save.played[g.id]}` : "Play now"} <span aria-hidden>→</span></span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-      <section className="shelf-row">
-        <h2 className="row-title">Trophy Room <small>{save.badges.length} of {BADGES.length} unlocked</small></h2>
+      <section id="how" className="section reveal">
+        <div className="section-head"><h2>How it works</h2></div>
+        <ol className="steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="step" style={{ "--i": i } as CSSProperties}>
+              <span className="step-num">0{i + 1}</span>
+              <Sprite name={s.icon} size={48} />
+              <b>{s.title}</b>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="trophies" className="section reveal">
+        <div className="section-head">
+          <h2>Trophy room</h2>
+          <span className="muted">{save.badges.length} of {BADGES.length} unlocked</span>
+        </div>
         <div className="badges">
           {BADGES.map((b) => {
             const got = save.badges.includes(b.id);
