@@ -1,4 +1,4 @@
-# Game Hub
+# Play Anything
 
 Party and board games you play on one device. Open the site, pick a game, play. Group games use pass-and-play: each player takes the phone to see their secret card.
 

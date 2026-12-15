@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <>
       <header>
-        <h1>Game Hub</h1>
+        <h1>Play Anything</h1>
       </header>
       <main>
         <div className="filters">

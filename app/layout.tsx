@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Game Hub",
+  title: "Play Anything",
   description: "Party and board games on one device. Pick a game and play.",
   icons: "/icon.svg",
 };

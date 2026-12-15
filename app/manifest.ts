@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Game Hub",
-    short_name: "Game Hub",
+    name: "Play Anything",
+    short_name: "Play Anything",
     description: "Party and board games on one device.",
     start_url: "/",
     display: "standalone",
