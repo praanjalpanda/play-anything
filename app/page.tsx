@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type PointerEvent } from "react";
-import { games, playersLabel, type GameInfo } from "@/lib/games";
+import { games, playersLabel, type Category } from "@/lib/games";
 import { BADGES, sfx, useSave } from "@/lib/arcade";
 import Sprite from "@/components/Sprite";
 import type { SpriteName } from "@/lib/sprites";
 
-const TABS = [
-  { id: "all", label: "All games", fits: () => true },
-  { id: "duel", label: "1v1 duels", fits: (g: GameInfo) => g.max === 2 },
-  { id: "party", label: "Party night", fits: (g: GameInfo) => g.max > 2 },
+const TABS: { id: "all" | Category; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "strategy", label: "Strategy" },
+  { id: "race", label: "Race & dice" },
+  { id: "cards", label: "Cards" },
+  { id: "party", label: "Party" },
+  { id: "words", label: "Words" },
 ];
+const inTab = (tab: string) => games.filter((g) => tab === "all" || g.cat === tab);
 
 // x/y in % of the hero, depth scales how far each sprite drifts with the mouse
 const FLOAT: { icon: SpriteName; x: number; y: number; size: number; depth: number }[] = [
@@ -27,7 +31,7 @@ const FLOAT: { icon: SpriteName; x: number; y: number; size: number; depth: numb
 ];
 
 const STEPS: { icon: SpriteName; title: string; text: string }[] = [
-  { icon: "dice", title: "Pick a game", text: "Eight games from quick duels to full party nights. Or hit Surprise me." },
+  { icon: "dice", title: "Pick a game", text: `${games.length} games from quick duels to full party nights. Or hit Surprise me.` },
   { icon: "pin", title: "Share one screen", text: "Take turns on the same device. Secret roles are revealed one player at a time." },
   { icon: "trophy", title: "Stack XP", text: "Every finished game earns XP, levels you up and unlocks trophies." },
 ];
@@ -57,8 +61,11 @@ export default function Home() {
   const router = useRouter();
   const save = useSave();
   const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
   const [lit, setLit] = useState<string | null>(null);
-  const shown = games.filter(TABS.find((t) => t.id === tab)!.fits);
+  const q = query.trim().toLowerCase();
+  const shown = inTab(tab).filter((g) => !q || `${g.name} ${g.blurb} ${g.vibe}`.toLowerCase().includes(q));
+  const featured = tab === "all" && !q;
   const played = Object.keys(save.played).length;
 
   const surprise = () => {
@@ -92,7 +99,7 @@ export default function Home() {
           </span>
         ))}
         <div className="hero-copy">
-          <span className="kicker">8 games · 1 screen · 0 downloads</span>
+          <span className="kicker">{games.length} games · 1 screen · 0 downloads</span>
           <h1>Play anything.<br /><span>Together.</span></h1>
           <p>Board games, bluffing games and party games for everyone in the room, right in the browser. Pick one and pass the screen around.</p>
           <div className="hero-actions">
@@ -115,23 +122,28 @@ export default function Home() {
           <div className="tabs" role="tablist">
             {TABS.map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
-                {t.label} <span className="count">{games.filter(t.fits).length}</span>
+                {t.label} <span className="count">{inTab(t.id).length}</span>
               </button>
             ))}
           </div>
+          <label className="search">
+            <span className="sr-only">Search games</span>
+            <input type="search" placeholder="Search games…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
         </div>
+        {!shown.length && <p className="muted">No games match &ldquo;{query}&rdquo;.</p>}
         <div className="bento">
           {shown.map((g, i) => (
             <Link
               key={g.id}
               href={`/play/${g.id}`}
-              className={`tile ${i === 0 ? "feature" : ""} ${lit === g.id ? "lit" : ""}`}
+              className={`tile ${featured && i === 0 ? "feature" : ""} ${lit === g.id ? "lit" : ""}`}
               style={{ "--c": g.color, "--c2": g.color2, "--i": i } as CSSProperties}
               onPointerMove={tilt}
               onPointerLeave={untilt}
             >
               <span className="tile-art">
-                <span className="plate"><Sprite name={g.icon} size={i === 0 ? 110 : 72} /></span>
+                <span className="plate"><Sprite name={g.icon} size={featured && i === 0 ? 110 : 72} /></span>
                 {!save.played[g.id] && <span className="badge-new">NEW</span>}
                 <span className="shine" />
               </span>

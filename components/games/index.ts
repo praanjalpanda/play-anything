@@ -1,0 +1,36 @@
+import type { ComponentType } from "react";
+import TicTacToe from "./TicTacToe";
+import FourInARow from "./FourInARow";
+import DotsAndBoxes from "./DotsAndBoxes";
+import Flip from "./Flip";
+import SnakesAndLadders from "./SnakesAndLadders";
+import Charades from "./Charades";
+import Outsider from "./Outsider";
+import Mafia from "./Mafia";
+import { Fishbowl, ForbiddenWords, NeverHaveIEver, Werewolf, WhoAmI, WinkMurder, WouldYouRather, TwoTruths } from "./party";
+import { Antakshari, Hangman, NamePlaceAnimalThing, Trivia, TwentyQuestions, WordChain } from "./words";
+
+export const boards: Record<string, ComponentType> = {
+  "tic-tac-toe": TicTacToe,
+  "four-in-a-row": FourInARow,
+  "dots-and-boxes": DotsAndBoxes,
+  flip: Flip,
+  "snakes-and-ladders": SnakesAndLadders,
+  charades: Charades,
+  outsider: Outsider,
+  mafia: Mafia,
+  "would-you-rather": WouldYouRather,
+  "never-have-i-ever": NeverHaveIEver,
+  "two-truths-and-a-lie": TwoTruths,
+  "twenty-questions": TwentyQuestions,
+  "who-am-i": WhoAmI,
+  fishbowl: Fishbowl,
+  "forbidden-words": ForbiddenWords,
+  "name-place-animal-thing": NamePlaceAnimalThing,
+  antakshari: Antakshari,
+  "word-chain": WordChain,
+  hangman: Hangman,
+  trivia: Trivia,
+  werewolf: Werewolf,
+  "wink-murder": WinkMurder,
+};

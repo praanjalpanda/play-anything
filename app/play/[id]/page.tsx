@@ -1,27 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense, type ComponentType, type CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { games, playersLabel } from "@/lib/games";
 import Sprite from "@/components/Sprite";
-import TicTacToe from "@/components/games/TicTacToe";
-import FourInARow from "@/components/games/FourInARow";
-import DotsAndBoxes from "@/components/games/DotsAndBoxes";
-import Flip from "@/components/games/Flip";
-import SnakesAndLadders from "@/components/games/SnakesAndLadders";
-import Charades from "@/components/games/Charades";
-import Outsider from "@/components/games/Outsider";
-import Mafia from "@/components/games/Mafia";
+import { boards } from "@/components/games";
 
-const boards: Record<string, ComponentType> = {
-  "tic-tac-toe": TicTacToe,
-  "four-in-a-row": FourInARow,
-  "dots-and-boxes": DotsAndBoxes,
-  flip: Flip,
-  "snakes-and-ladders": SnakesAndLadders,
-  charades: Charades,
-  outsider: Outsider,
-  mafia: Mafia,
-};
 
 export function generateStaticParams() {
   return games.map((g) => ({ id: g.id }));
