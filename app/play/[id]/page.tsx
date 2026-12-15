@@ -41,7 +41,7 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const Board = boards[id];
   if (!game || !Board) notFound();
 
-  const accent = { "--c": game.color } as CSSProperties;
+  const accent = { "--c": game.color, "--c2": game.color2 } as CSSProperties;
 
   return (
     <div className="game-screen" style={accent}>

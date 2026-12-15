@@ -52,7 +52,7 @@ export default function Home() {
 
   return (
     <main>
-      <section className="spotlight" style={{ "--c": spotlight.color } as CSSProperties}>
+      <section className="spotlight" style={{ "--c": spotlight.color, "--c2": spotlight.color2 } as CSSProperties}>
         <div className="spot-copy">
           <span className="kicker">{save.played[spotlight.id] ? "Play again" : "Spotlight · not played yet"}</span>
           <h1>{spotlight.name}</h1>
@@ -69,7 +69,7 @@ export default function Home() {
           </div>
         </div>
         <div className="spot-art" aria-hidden>
-          <Sprite name={spotlight.icon} size={180} />
+          <span className="plate"><Sprite name={spotlight.icon} size={150} /></span>
         </div>
       </section>
 
@@ -82,12 +82,12 @@ export default function Home() {
                 key={g.id}
                 href={`/play/${g.id}`}
                 className={`tile ${lit === g.id ? "lit" : ""}`}
-                style={{ "--c": g.color, "--i": i } as CSSProperties}
+                style={{ "--c": g.color, "--c2": g.color2, "--i": i } as CSSProperties}
                 onPointerMove={tilt}
                 onPointerLeave={untilt}
               >
                 <span className="tile-art">
-                  <Sprite name={g.icon} size={84} />
+                  <span className="plate"><Sprite name={g.icon} size={72} /></span>
                   {!save.played[g.id] && <span className="badge-new">NEW</span>}
                   <span className="shine" />
                 </span>
