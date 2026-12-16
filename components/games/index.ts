@@ -12,6 +12,9 @@ import { Antakshari, Hangman, NamePlaceAnimalThing, Trivia, TwentyQuestions, Wor
 import { Achi, Dara, Morabaraba, NineMensMorris, PongHauKi, Tapatan } from "./mill";
 import { Gomoku, Hex, Sim, UltimateTicTacToe } from "./grids";
 import { Kalah, Oware, Pallanguzhi } from "./mancala";
+import { Chaupar, ChowkaBhara, Ludo, Pachisi, RoyalGameOfUr, Senet } from "./race";
+import { Farkle, Generala, LiarsDice, Pig } from "./dice";
+import Dominoes from "./dominoes";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -49,4 +52,15 @@ export const boards: Record<string, ComponentType> = {
   kalah: Kalah,
   oware: Oware,
   pallanguzhi: Pallanguzhi,
+  ludo: Ludo,
+  pachisi: Pachisi,
+  chaupar: Chaupar,
+  "chowka-bhara": ChowkaBhara,
+  senet: Senet,
+  "royal-game-of-ur": RoyalGameOfUr,
+  pig: Pig,
+  farkle: Farkle,
+  generala: Generala,
+  "liars-dice": LiarsDice,
+  dominoes: Dominoes,
 };
