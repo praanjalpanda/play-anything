@@ -15,6 +15,9 @@ import { Kalah, Oware, Pallanguzhi } from "./mancala";
 import { Chaupar, ChowkaBhara, Ludo, Pachisi, RoyalGameOfUr, Senet } from "./race";
 import { Farkle, Generala, LiarsDice, Pig } from "./dice";
 import Dominoes from "./dominoes";
+import { Blackjack, Bluff, CrazyEights, GoFish, OldMaid, Speed, War } from "./cards1";
+import { GinRummy, Holdem, Rummy, TeenPatti } from "./cards2";
+import { Ganjifa, Hearts, Spades, TwentyNine } from "./tricks";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -63,4 +66,19 @@ export const boards: Record<string, ComponentType> = {
   generala: Generala,
   "liars-dice": LiarsDice,
   dominoes: Dominoes,
+  "teen-patti": TeenPatti,
+  "texas-holdem": Holdem,
+  blackjack: Blackjack,
+  war: War,
+  "crazy-eights": CrazyEights,
+  "go-fish": GoFish,
+  "old-maid": OldMaid,
+  bluff: Bluff,
+  speed: Speed,
+  rummy: Rummy,
+  "gin-rummy": GinRummy,
+  hearts: Hearts,
+  spades: Spades,
+  "twenty-nine": TwentyNine,
+  ganjifa: Ganjifa,
 };
