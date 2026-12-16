@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { clock, shuffle, useCountdown } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
 export type TeamCard = { word: string; banned?: string[] };
 
 // consume: cards leave the deck for good (Fishbowl); otherwise the deck reshuffles when it runs out.
-export default function TimedTeams({ gameId, intro, deck, seconds = 60, phases, consume = false }: {
-  gameId: string; intro: string; deck: TeamCard[]; seconds?: number; phases?: string[]; consume?: boolean;
+// secret: the word stays hidden until the clue-giver holds Peek; stage renders under the card (e.g. a drawing canvas)
+export default function TimedTeams({ gameId, intro, deck, seconds = 60, phases, consume = false, secret = false, stage }: {
+  gameId: string; intro: string; deck: TeamCard[]; seconds?: number; phases?: string[]; consume?: boolean; secret?: boolean; stage?: (word: string) => ReactNode;
 }) {
   const { left, start, stop } = useCountdown();
   const [scores, setScores] = useState([0, 0]);
@@ -18,6 +19,7 @@ export default function TimedTeams({ gameId, intro, deck, seconds = 60, phases, 
   const [playing, setPlaying] = useState(false);
   const [phase, setPhase] = useState(0);
   const [emptied, setEmptied] = useState(false);
+  const [peek, setPeek] = useState(false);
   const over = !!phases && phase >= phases.length;
 
   const begin = () => {
@@ -103,7 +105,13 @@ export default function TimedTeams({ gameId, intro, deck, seconds = 60, phases, 
       <div className="box">
         <div className="timer"><div style={{ width: `${(left / seconds) * 100}%` }} /></div>
         <p className={`status ${left <= 10 ? "urgent" : ""}`}>{clock(left)} · {got} CORRECT{phases ? ` · ${phases[phase]}` : ""}</p>
-        <p key={card?.word + got} className="word">{card?.word}</p>
+        <p key={card?.word + got} className="word">{secret && !peek ? "• • •" : card?.word}</p>
+        {secret && (
+          <div className="row">
+            <button onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold to peek (drawer only)</button>
+          </div>
+        )}
+        {stage && card && stage(card.word + got)}
         {card?.banned && (
           <ul className="banned">{card.banned.map((b) => <li key={b}>{b}</li>)}</ul>
         )}

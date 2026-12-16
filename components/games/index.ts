@@ -15,9 +15,16 @@ import { Kalah, Oware, Pallanguzhi } from "./mancala";
 import { Chaupar, ChowkaBhara, Ludo, Pachisi, RoyalGameOfUr, Senet } from "./race";
 import { Farkle, Generala, LiarsDice, Pig } from "./dice";
 import Dominoes from "./dominoes";
-import { Blackjack, Bluff, CrazyEights, GoFish, OldMaid, Speed, War } from "./cards1";
+import { Blackjack, Bluff, CrazyEights, GoFish, OldMaid, Speed, Spoons, War } from "./cards1";
 import { GinRummy, Holdem, Rummy, TeenPatti } from "./cards2";
 import { Ganjifa, Hearts, Spades, TwentyNine } from "./tricks";
+import { Checkers, Halma, Tablut, Ugolki } from "./boards";
+import { Alquerque, Fanorona } from "./lines";
+import Chess from "./chess";
+import Go from "./go";
+import Backgammon from "./backgammon";
+import Battleship from "./battleship";
+import { Pictionary, Sprouts, TelephonePictionary } from "./sketch";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -81,4 +88,18 @@ export const boards: Record<string, ComponentType> = {
   spades: Spades,
   "twenty-nine": TwentyNine,
   ganjifa: Ganjifa,
+  checkers: Checkers,
+  chess: Chess,
+  go: Go,
+  alquerque: Alquerque,
+  fanorona: Fanorona,
+  ugolki: Ugolki,
+  halma: Halma,
+  tablut: Tablut,
+  backgammon: Backgammon,
+  battleship: Battleship,
+  sprouts: Sprouts,
+  pictionary: Pictionary,
+  "telephone-pictionary": TelephonePictionary,
+  spoons: Spoons,
 };

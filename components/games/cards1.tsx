@@ -408,3 +408,73 @@ export function Speed() {
     </div>
   );
 }
+
+export function Spoons() {
+  type S = { hands: Card[][]; stock: Card[]; queue: Card[][]; turn: number; letters: number[]; spoons: number; grabbed: number[]; act: number; loser: number };
+  const [s, setS] = useState<S | null>(null);
+  const round = (n: number, letters: number[]): S => {
+    const d = deck(), live = letters.map((l, p) => (l < 5 ? p : -1)).filter((p) => p >= 0);
+    const hands = letters.map(() => [] as Card[]);
+    live.forEach((p, k) => (hands[p] = d.slice(k * 4, k * 4 + 4)));
+    return { hands, stock: d.slice(live.length * 4), queue: letters.map(() => []), turn: live[0], letters, spoons: -1, grabbed: [], act: 0, loser: -1 };
+  };
+  if (!s) return <Count options={[3, 4, 5, 6]} pick={(n) => setS(round(n, Array(n).fill(0)))} />;
+  const n = s.hands.length;
+  const alive = s.letters.flatMap((l, p) => (l < 5 ? [p] : []));
+  const nextAlive = (p: number) => alive[(alive.indexOf(p) + 1) % alive.length];
+  const first = alive[0];
+  const incoming = s.turn === first ? s.stock[0] : s.queue[s.turn][0];
+  const hand = incoming ? [...s.hands[s.turn], incoming] : s.hands[s.turn];
+  const quad = (h: Card[]) => [...new Set(h.map((c) => c.r))].some((r) => h.filter((c) => c.r === r).length >= 4);
+
+  const pass = (i: number) => {
+    const keep = hand.filter((_, k) => k !== i), out = hand[i];
+    const hands = s.hands.map((h, p) => (p === s.turn ? keep : h));
+    const queue = s.queue.map((q) => [...q]);
+    let stock = s.stock;
+    if (s.turn === first) stock = stock.length > 1 ? stock.slice(1) : shuffle(deck());
+    else queue[s.turn].shift();
+    const to = nextAlive(s.turn);
+    if (to !== first) queue[to].push(out);
+    feedback("small", sfx.flip);
+    setS({ ...s, hands, queue, stock, turn: to, act: s.act + 1 });
+  };
+  const grab = (p: number) => {
+    if (s.grabbed.includes(p)) return;
+    const grabbed = [...s.grabbed, p];
+    feedback("small", sfx.score);
+    if (grabbed.length < alive.length - 1) return setS({ ...s, grabbed });
+    const loser = alive.find((q) => !grabbed.includes(q))!;
+    const letters = s.letters.map((l, q) => (q === loser ? l + 1 : l));
+    if (letters[loser] >= 5) finish("spoons", "done");
+    setS({ ...s, grabbed, letters, loser });
+  };
+
+  return (
+    <>
+      <div className="teams">{s.letters.map((l, p) => <div key={p} className={`team ${s.turn === p && s.spoons < 0 ? "on" : ""}`} style={{ opacity: l >= 5 ? 0.4 : 1 }}>P{p + 1}<b>{"SPOON".slice(0, l) || "–"}</b></div>)}</div>
+      <div className="box" style={{ textAlign: "center" }}>
+        {s.loser >= 0 ? (
+          <>
+            <p className="huge">P{s.loser + 1} MISSED A SPOON!</p>
+            {alive.length - (s.letters[s.loser] >= 5 ? 1 : 0) <= 1
+              ? <><p className="prompt">Player {alive.find((p) => p !== s.loser)! + 1} wins!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
+              : <div className="row"><button className="primary xl" onClick={() => setS(round(n, s.letters))}>Next round ▶</button></div>}
+          </>
+        ) : s.spoons >= 0 ? (
+          <>
+            <p className="huge">GRAB A SPOON!</p>
+            <p className="muted">{alive.length - 1 - s.grabbed.length} spoons left. Everyone slam your own button.</p>
+            <div className="row">{alive.map((p) => <button key={p} className={s.grabbed.includes(p) ? "" : "primary xl"} disabled={s.grabbed.includes(p)} onClick={() => grab(p)}>P{p + 1} {s.grabbed.includes(p) ? "has a spoon" : "grab"}</button>)}</div>
+          </>
+        ) : (
+          <Gate key={s.act} who={`Player ${s.turn + 1}`} note="Keep four cards, pass one on. Four of a kind? Grab a spoon.">
+            <Hand cards={hand} on={(_, i) => pass(i)} />
+            <p className="muted">Tap a card to pass it to Player {nextAlive(s.turn) + 1}.</p>
+            {quad(s.hands[s.turn]) && <div className="row"><button className="primary xl" onClick={() => setS({ ...s, spoons: alive.length - 1, grabbed: [s.turn] })}>Four of a kind: grab a spoon!</button></div>}
+          </Gate>
+        )}
+      </div>
+    </>
+  );
+}
