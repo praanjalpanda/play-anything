@@ -5,7 +5,7 @@ export type Move = { from: number; to: number; cap?: number[]; drop?: string; ta
 export type Pos = {
   b: string[]; turn: Side; win: 0 | 1 | 2 | 3; ply: number; quiet: number;
   hand: [number, number]; caps: [number, number]; chain: number; dead: number[];
-  last?: Move; note?: string; held?: Record<string, number>; x?: number; seen?: number[]; prev?: string; line?: number[];
+  last?: Move; note?: string; held?: Record<string, number>; x?: number; seen?: number[]; prev?: string; line?: number[]; check?: number;
 };
 export type Rules = { start: () => Pos; moves: (p: Pos) => Move[]; play: (p: Pos, m: Move) => Pos; canStop?: (p: Pos) => boolean; stop?: (p: Pos) => Pos; stopWord?: string };
 

@@ -112,7 +112,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
       .to(mesh.scale, { x: 0, y: 0, z: 0, duration: 0.2, ease: "power1.in", ...tw }, 0.18);
   };
 
-  let first = true, cheered = false;
+  let first = true, cheered = false, reddened: [THREE.Mesh, THREE.MeshStandardMaterial][] = [];
   const show = (p: TableProps) => {
     const { b, last, sel = -1, win = [] } = p, to = cast.style === "tile" || crowded(p.to ?? [], p.from ?? []) ? [] : p.to ?? [], moved = last && last.from >= 0 ? pieces.get(last.from) : undefined;
     stage.turn(!!p.turned, (y) => pieces.forEach((x) => { if (fronted(x.code)) x.mesh.rotation.y = -y; }));
@@ -153,6 +153,15 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     if (pulse) { if (to.length) pulse.play(); else pulse.pause(0); }
     trail.clear();
     for (const i of last ? [last.from, last.to] : []) if (i >= 0) { const m = new THREE.Mesh(pad, trace); m.position.copy(at(i)).setY(0.12); trail.add(m); }
+    for (const [m, was] of reddened) m.material = was;
+    reddened = [];
+    if (p.check !== undefined) pieces.get(p.check)?.mesh.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const was = o.material as THREE.MeshStandardMaterial;
+      reddened.push([o, was]);
+      o.material = paint(`red${was.uuid}`, () => { const m = was.clone(); m.color.set("#ff2d20"); return m; });
+    });
+    if (p.check !== undefined) for (const [shape, y] of [[pad, 0.14], [ring, 0.6]] as const) { const m = new THREE.Mesh(shape, danger); m.position.copy(at(p.check)).setY(y); trail.add(m); }
     halo.visible = sel >= 0;
     if (sel >= 0) halo.position.copy(at(sel)).setY(0.5);
     const cheer = win.length ? win : [];

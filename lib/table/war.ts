@@ -108,7 +108,7 @@ function warGame(cfg: WarCfg): Table {
   });
 
   const play = (p: Pos, m: Move): Pos => {
-    const q: Pos = { ...apply(p, m), note: "" }, check = checked(q.b, q.turn);
+    const after = apply(p, m), check = checked(after.b, after.turn), q: Pos = { ...after, note: "", check: check ? after.b.indexOf(after.turn + R) : undefined };
     if (!legal(q).length) {
       if (check) return { ...q, win: p.turn, note: "Checkmate." };
       return { ...q, win: cfg.stuck === "draw" ? 3 : cfg.stuck === "lose" ? q.turn : p.turn, note: cfg.anti ? "Nothing left to move." : "Stalemate." };

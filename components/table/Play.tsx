@@ -74,7 +74,7 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
   const turns = id !== "chomp" && !def.solo && !geo.upright && [1, 2].every((s) => rules.start().b.some((c) => own(c) === s)), turned = useTurned(turns && (p.win === 1 || p.win === 2 ? p.win : me) === 2);
 
   const view = {
-    geo, turned, look, cast, b: p.b, dead: p.dead, last: p.last, ply: p.ply, sel: typeof hold === "number" ? hold : -1, from: movers,
+    geo, turned, look, cast, b: p.b, dead: p.dead, last: p.last, ply: p.ply, check: p.check, sel: typeof hold === "number" ? hold : -1, from: movers,
     to: p.win ? [] : [...new Set(live.map((m) => m.to))], win: p.win === 1 || p.win === 2 ? p.b.flatMap((c, i) => (own(c) === p.win ? [i] : [])) : [],
     onPick: p.win ? undefined : click, name: (i: number) => `${p.b[i] ? `${sides[own(p.b[i]) - 1]} ${word(p.b[i])}` : "Empty"}, point ${i + 1}`,
   };

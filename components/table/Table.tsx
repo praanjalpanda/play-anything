@@ -43,7 +43,7 @@ function Frame({ w, h, look, id }: { w: number; h: number; look: Look; id: strin
 
 export type TableProps = {
   geo: Geo; look: Look; cast: Cast; b: string[]; r?: number;
-  sel?: number; to?: number[]; from?: number[]; dead?: number[]; last?: { from: number; to: number }; ply?: number; win?: number[]; turned?: boolean;
+  sel?: number; to?: number[]; from?: number[]; dead?: number[]; last?: { from: number; to: number }; ply?: number; win?: number[]; check?: number; turned?: boolean;
   onPick?: (i: number) => void; name?: (i: number) => string; children?: ReactNode;
 };
 
@@ -66,7 +66,7 @@ export function BoardArt({ geo, look, id, r = geo.r }: { geo: Geo; look: Look; i
 }
 
 // The drawing is one SVG. Real buttons sit on top of it, so keyboard, gamepad and screen readers all work the same way.
-export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = [], from = [], dead = [], last, ply = 0, win = [], turned, onPick, name, children }: TableProps) {
+export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = [], from = [], dead = [], last, ply = 0, win = [], check, turned, onPick, name, children }: TableProps) {
   const id = useId().replace(/:/g, ""), B = frameOf(geo), W = geo.w + 2 * B, H = geo.h + 2 * B + 1.6;
   const hit = Math.min(r * 2.35, 14);
   return (
@@ -76,6 +76,7 @@ export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = []
         <BoardArt geo={geo} look={look} id={id} r={r} />
         {children}
         {last && [last.from, last.to].map((i, k) => i >= 0 && <circle key={k} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 1.16} fill={look.mark} fillOpacity={0.4} />)}
+        {check !== undefined && <circle cx={geo.pts[check][0]} cy={geo.pts[check][1]} r={r * 1.24} fill="#ff2d20" stroke="#fff" strokeWidth={0.7} />}
         {b.map((c, i) => {
           if (!c) return null;
           const [x, y] = geo.pts[i], slid = last && last.to === i && last.from >= 0, side = +c[0] as 1 | 2 | 3;
