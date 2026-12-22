@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Press_Start_2P, Rubik } from "next/font/google";
+import { Passion_One, Press_Start_2P, Rubik } from "next/font/google";
 import Hud from "@/components/Hud";
 import FxLayer from "@/components/FxLayer";
 import Navigator from "@/components/Navigator";
-import Reveal from "@/components/Reveal";
 import "./globals.css";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"], variable: "--font-pixel" });
+const display = Passion_One({ weight: ["700", "900"], subsets: ["latin"], variable: "--font-display" });
 const body = Rubik({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${pixel.variable} ${body.variable}`}>
+    <html lang="en" className={`${pixel.variable} ${body.variable} ${display.variable}`}>
       <body>
         <Hud />
         <div id="shake">{children}</div>
@@ -33,7 +33,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <FxLayer />
         <Navigator />
-        <Reveal />
       </body>
     </html>
   );
