@@ -6,30 +6,8 @@ import * as THREE from "three";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import Figure, { MEN, type Cast } from "./Figure";
 import type { Look } from "./looks";
+import { openStage, picture } from "./stage";
 import { BoardArt, boardBox, crowded, type TableProps } from "./Table";
-
-const PX = 1536;
-
-const picture = (svg: SVGSVGElement, w: number, h: number, under?: string) => new Promise<THREE.CanvasTexture>((done) => {
-  const copy = svg.cloneNode(true) as SVGSVGElement;
-  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  copy.setAttribute("width", String(w));
-  copy.setAttribute("height", String(h));
-  const img = new Image();
-  img.onload = () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d")!;
-    if (under) { ctx.fillStyle = under; ctx.fillRect(0, 0, w, h); }
-    ctx.drawImage(img, 0, 0, w, h);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    done(tex);
-  };
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
-});
 
 const lathe = (pts: [number, number][]) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 40);
 
@@ -62,65 +40,17 @@ function shapes(cast: Cast) {
 type Stage = { show: (p: TableProps) => void; end: () => void };
 
 function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, props: TableProps, calm: boolean): Stage {
-  const { geo, look, cast } = props, R = props.r ?? geo.r, { B, W, H } = boardBox(geo), THICK = B * 0.56, S = shapes(cast);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.domElement.className = "gl";
-  host.prepend(renderer.domElement);
-
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 2000), world = new THREE.Group();
-  scene.add(world, new THREE.HemisphereLight("#fff8ec", look.table, 1.5));
-  const span = Math.max(W, H), sun = new THREE.DirectionalLight("#fff1d8", 2.6);
-  sun.position.set(-span * 0.55, span * 1.15, span * 0.35);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 5;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.4;
-  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: span * 4 });
-  scene.add(sun);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(span * 8, span * 8).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.34 }));
-  floor.position.y = -THICK;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
+  const { geo, look, cast } = props, R = props.r ?? geo.r, box = boardBox(geo), S = shapes(cast);
+  const stage = openStage({ host, art, ...box, look, calm, head: R * 2, upright: geo.upright }), { world, trash, paint, poke, tw } = stage;
   const at = (i: number) => new THREE.Vector3(geo.pts[i][0] - geo.w / 2, 0, geo.pts[i][1] - geo.h / 2);
-  const side = new THREE.MeshStandardMaterial({ color: look.edge, roughness: 0.7 }), top = new THREE.MeshStandardMaterial({ color: look.board, roughness: 0.62 });
-  const board = new THREE.Mesh(new THREE.BoxGeometry(W, THICK, H), [side, side, top, side, side, side]);
-  board.position.y = -THICK / 2;
-  board.receiveShadow = board.castShadow = true;
-  world.add(board);
-  const tilt = geo.upright ? 1.02 : 0; // a rack stands up and faces the players
-  world.rotation.x = tilt;
-  world.position.y = (H / 2) * Math.sin(tilt);
-  const onScreen = (p: THREE.Vector3) => world.localToWorld(p).project(camera);
-
-  const trash: { dispose: () => void }[] = [renderer, side, top, board.geometry, floor.geometry, floor.material];
-  const paints = new Map<string, THREE.Material>();
-  const paint = (key: string, make: () => THREE.Material) => {
-    if (!paints.has(key)) paints.set(key, make());
-    return paints.get(key)!;
-  };
   const body = (s: number) => paint(`body${s}`, () => new THREE.MeshStandardMaterial({ color: s === 1 ? look.a : s === 2 ? look.b : look.edge, roughness: cast.style === "stone" ? 0.22 : 0.5, metalness: 0.02 }));
   const wood = () => paint("wood", () => new THREE.MeshStandardMaterial({ color: "#dcae67", roughness: 0.6 }));
   const goldLeaf = () => paint("gold", () => new THREE.MeshStandardMaterial({ color: "#f0b429", roughness: 0.3, metalness: 0.45 }));
 
-  let dirty = true, dead = false;
-  const poke = () => { dirty = true; };
-  picture(art, Math.round(PX * Math.min(1, W / H)), Math.round(PX * Math.min(1, H / W)), look.edge).then((t) => {
-    if (dead) return t.dispose();
-    top.map = t;
-    top.color.set("#fff");
-    top.needsUpdate = true;
-    trash.push(t);
-    poke();
-  });
   const face = (code: string) => paint(`face${code}`, () => {
     const m = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
     const svg = faces.querySelector<SVGSVGElement>(`[data-code="${code}"]`);
-    if (svg) picture(svg, 256, 256).then((t) => { if (dead) return t.dispose(); m.map = t; m.needsUpdate = true; trash.push(t); poke(); });
+    if (svg) picture(svg, 256, 256).then((t) => { if (stage.gone()) return t.dispose(); m.map = t; m.needsUpdate = true; trash.push(t); poke(); });
     return m;
   });
 
@@ -160,64 +90,13 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
   halo.visible = false;
   world.add(hints, trail, halo);
 
-  // Real buttons are moved over the projected points, so clicks, keys and gamepads work exactly as they do in 2D
-  const spots = [...host.querySelectorAll<HTMLButtonElement>(".spot")], v = new THREE.Vector3(), look0 = new THREE.Vector3(0, world.position.y, tilt ? 0 : H * 0.045), eye = { x: 0, y: 0 };
-  let dist = span * 3, w = 1, h = 1;
-  const aim = () => {
-    const a = 0.9 + eye.y * 0.1, b = eye.x * 0.16;
-    camera.position.set(Math.sin(b) * Math.cos(a) * dist, Math.sin(a) * dist, Math.cos(b) * Math.cos(a) * dist).add(look0);
-    camera.lookAt(look0);
-    camera.updateMatrixWorld();
-  };
-  const place = () => spots.forEach((s, i) => {
-    onScreen(v.copy(at(i)));
-    const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
-    onScreen(v.copy(at(i)).add(new THREE.Vector3(R * 1.15, 0, 0)));
-    const d = Math.max(16, Math.abs(((v.x + 1) / 2) * w - x) * 2);
-    s.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d * 0.92}px`;
-  });
-  const fit = () => {
-    w = host.clientWidth;
-    h = host.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    world.updateMatrixWorld();
-    const keep = { ...eye };
-    eye.x = eye.y = 0;
-    for (dist = span * 1.2; dist < span * 8; dist *= 1.03) {
-      aim();
-      const fits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([x, z]) => { onScreen(v.set((x * W) / 2, z < 0 ? R * 2 : 0, (z * H) / 2)); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95; });
-      if (fits) break;
-    }
-    Object.assign(eye, keep);
-    aim();
-    place();
-    poke();
-  };
-  const ro = new ResizeObserver(fit);
-  ro.observe(host);
-
-  const tick = () => {
-    if (!dirty && !gsap.globalTimeline.getChildren(true, true, false).some((t) => t.isActive() && t.data === host)) return;
-    dirty = false;
-    renderer.render(scene, camera);
-  };
-  gsap.ticker.add(tick);
-  const tw = { data: host };
-  const pan = (e: PointerEvent) => {
-    const r = host.getBoundingClientRect();
-    gsap.to(eye, { x: ((e.clientX - r.left) / r.width - 0.5) * 2, y: ((e.clientY - r.top) / r.height - 0.5) * -1.4, duration: 0.7, ease: "power2.out", overwrite: true, onUpdate: () => { aim(); place(); }, ...tw });
-  };
-  if (!calm) host.addEventListener("pointermove", pan);
   const pulse = calm ? null : gsap.to(glow, { opacity: 0.45, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut", paused: true, ...tw });
 
   const land = (i: number, mesh: THREE.Group, delay = 0, high = 26) => {
     const p = at(i);
     mesh.position.copy(p);
     if (calm) return;
-    if (geo.upright) return void gsap.from(mesh.position, { z: -H / 2 - R, duration: 0.2 + (p.z + H / 2) / 190, delay, ease: "bounce.out", ...tw });
+    if (geo.upright) return void gsap.from(mesh.position, { z: -box.H / 2 - R, duration: 0.2 + (p.z + box.H / 2) / 190, delay, ease: "bounce.out", ...tw });
     gsap.from(mesh.position, { y: high, duration: 0.42, delay, ease: "bounce.out", ...tw });
     gsap.from(mesh.scale, { x: 0, y: 0, z: 0, duration: 0.16, delay, ...tw });
   };
@@ -278,20 +157,11 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     first = false;
     poke();
   };
-  fit();
-  if (!calm && !tilt) gsap.from(world.rotation, { y: -0.5, duration: 0.9, ease: "power3.out", onUpdate: () => { world.updateMatrixWorld(); place(); }, ...tw });
+  stage.aimAt([...host.querySelectorAll<HTMLButtonElement>(".spot")].map((el, i) => ({ el, p: at(i), r: R * 1.15 })));
+  stage.open();
   show(props);
 
-  return { show, end: () => {
-    dead = true;
-    ro.disconnect();
-    gsap.ticker.remove(tick);
-    host.removeEventListener("pointermove", pan);
-    gsap.globalTimeline.getChildren(true, true, true).filter((t) => t.data === host).forEach((t) => t.kill());
-    [...trash, ...paints.values(), ...S.all()].forEach((d) => d.dispose());
-    renderer.domElement.remove();
-    spots.forEach((s) => s.removeAttribute("style"));
-  } };
+  return { show, end: () => { stage.end(); S.all().forEach((d) => d.dispose()); } };
 }
 
 export default function Table3D(props: TableProps & { codes: string[]; children?: ReactNode }) {

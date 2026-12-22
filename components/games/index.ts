@@ -1,15 +1,15 @@
 import type { ComponentType } from "react";
 import type { LookName } from "@/components/table/looks";
 import DotsAndBoxes from "./DotsAndBoxes";
-import SnakesAndLadders from "./SnakesAndLadders";
+import { GameOfTheGoose, SnakesAndLadders } from "./track";
 import Charades from "./Charades";
 import Outsider from "./Outsider";
 import Mafia from "./Mafia";
 import { Fishbowl, ForbiddenWords, NeverHaveIEver, Werewolf, WhoAmI, WinkMurder, WouldYouRather, TwoTruths } from "./party";
 import { Antakshari, Hangman, NamePlaceAnimalThing, Trivia, TwentyQuestions, WordChain } from "./words";
 import { Sim, UltimateTicTacToe } from "./grids";
-import { Kalah, Oware, Pallanguzhi } from "./mancala";
-import { Chaupar, ChowkaBhara, Ludo, Pachisi, RoyalGameOfUr, Senet } from "./race";
+import { Congkak, Kalah, OAnQuan, Oware, Pallanguzhi, ToguzKorgool } from "./mancala";
+import { Chaupar, ChowkaBhara, HoundsAndJackals, Ludo, Pachisi, RoyalGameOfUr, Senet, YutNori } from "./race";
 import { Farkle, Generala, LiarsDice, Pig } from "./dice";
 import Dominoes from "./dominoes";
 import { Blackjack, Bluff, CrazyEights, GoFish, OldMaid, Speed, Spoons, War } from "./cards1";
@@ -45,6 +45,12 @@ export const boards: Record<string, ComponentType> = {
   kalah: Kalah,
   oware: Oware,
   pallanguzhi: Pallanguzhi,
+  congkak: Congkak,
+  "toguz-korgool": ToguzKorgool,
+  "o-an-quan": OAnQuan,
+  "game-of-the-goose": GameOfTheGoose,
+  "yut-nori": YutNori,
+  "hounds-and-jackals": HoundsAndJackals,
   ludo: Ludo,
   pachisi: Pachisi,
   chaupar: Chaupar,
@@ -80,4 +86,8 @@ export const boards: Record<string, ComponentType> = {
 };
 
 // games drawn on a real table; the rest keep the plain layout
-export const looks: Record<string, LookName> = Object.fromEntries(CASTS.map(([id, look]) => [id, look]));
+export const looks: Record<string, LookName> = {
+  ...Object.fromEntries(CASTS.map(([id, look]) => [id, look])),
+  "snakes-and-ladders": "jungle", "game-of-the-goose": "farm", ludo: "mela", pachisi: "mughal", chaupar: "rajput", "chowka-bhara": "mysore", senet: "nile", "royal-game-of-ur": "lapis", "yut-nori": "joseon", "hounds-and-jackals": "thebes",
+  kalah: "walnut", oware: "ashanti", pallanguzhi: "chettinad", congkak: "melaka", "toguz-korgool": "steppe", "o-an-quan": "tet", backgammon: "tabla",
+};

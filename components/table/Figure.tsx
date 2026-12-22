@@ -22,7 +22,7 @@ const person = (coat: string, hat: ReactNode) => (
   <><path d="M-7 9C-7 3.6-4 1.6 0 1.6S7 3.6 7 9z" fill={coat} /><circle cy={-1.6} r={4} fill="#e9b98a" />{eyes(1.5, -1.4)}{hat}</>
 );
 
-const ANIMALS: Record<string, ReactNode> = {
+export const ANIMALS: Record<string, ReactNode> = {
   tiger: cat("#f08a24", <path d="M0-7.2v3M-2.6-6.6l.7 2.4M2.6-6.6l-.7 2.4M-7.2-.4l2 .4M7.2-.4l-2 .4M-6.9 2.2l2-.3M6.9 2.2l-2-.3" stroke="#2a140a" strokeWidth={1.2} strokeLinecap="round" />),
   jaguar: cat("#f2bd3d", <g fill="none" stroke="#3a1d10" strokeWidth={0.9}><circle cy={-5} r={1.1} /><circle cx={-3.4} cy={-3.7} r={0.9} /><circle cx={3.4} cy={-3.7} r={0.9} /><circle cx={-5.9} cy={0.6} r={0.8} /><circle cx={5.9} cy={0.6} r={0.8} /></g>),
   fox: dog("#e8692c", "#fff3e2"), wolf: dog("#7d8790", "#e9edf0"), coyote: dog("#c08a4c", "#f7e8cd"),
