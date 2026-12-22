@@ -1,17 +1,24 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
-import { games, playersLabel, type Category } from "@/lib/games";
+import { games, playersLabel, shelfOf, type Shelf } from "@/lib/games";
 import { BADGES, sfx, useSave } from "@/lib/arcade";
 import FourInARow from "@/components/games/FourInARow";
 import PixelField from "@/components/PixelField";
 import Sprite from "@/components/Sprite";
+import { looks } from "@/components/table/casts";
 import type { SpriteName } from "@/lib/sprites";
 
-const SHELVES: { id: Category; label: string; icon: SpriteName; color: string }[] = [
-  { id: "strategy", label: "Strategy", icon: "knight", color: "#4ba3ff" },
+const SHELVES: { id: Shelf; label: string; icon: SpriteName; color: string }[] = [
+  { id: "strategy", label: "Strategy", icon: "flip", color: "#4ba3ff" },
+  { id: "rows", label: "Rows & mills", icon: "tic-tac-toe", color: "#b69cff" },
+  { id: "chess", label: "Chess family", icon: "knight", color: "#f2ead8" },
+  { id: "draughts", label: "Draughts", icon: "crown", color: "#ff9a4d" },
+  { id: "hunt", label: "Hunts & sieges", icon: "eye", color: "#9bd14b" },
+  { id: "sow", label: "Mancala", icon: "pebbles", color: "#45cfc0" },
   { id: "race", label: "Race & dice", icon: "dice", color: "#ffc93c" },
   { id: "cards", label: "Cards", icon: "cards", color: "#ff6257" },
   { id: "party", label: "Party", icon: "charades", color: "#ff8cc6" },
@@ -27,11 +34,11 @@ const STEPS: { icon: SpriteName; title: string; text: string }[] = [
 export default function Home() {
   const router = useRouter();
   const save = useSave();
-  const [tab, setTab] = useState<"all" | Category>("all");
+  const [tab, setTab] = useState<"all" | Shelf>("all");
   const [query, setQuery] = useState("");
   const [lit, setLit] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
-  const shown = games.filter((g) => (tab === "all" || g.cat === tab) && (!q || `${g.name} ${g.blurb} ${g.vibe}`.toLowerCase().includes(q)));
+  const shown = games.filter((g) => (tab === "all" || shelfOf(g) === tab) && (!q || `${g.name} ${g.blurb} ${g.vibe} ${g.place ?? ""}`.toLowerCase().includes(q)));
 
   const surprise = () => {
     const target = shown[Math.floor(Math.random() * shown.length)].id;
@@ -98,15 +105,15 @@ export default function Home() {
           </div>
           <label className="search">
             <span className="sr-only">Search games</span>
-            <input type="search" placeholder="Search games" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" placeholder="Game or country" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         </div>
 
         {!shown.length && <p className="no-match">No games match &ldquo;{query}&rdquo;.</p>}
         {SHELVES.map((s) => {
-          const list = shown.filter((g) => g.cat === s.id);
+          const list = shown.filter((g) => shelfOf(g) === s.id);
           if (!list.length) return null;
-          const all = games.filter((g) => g.cat === s.id), tried = all.filter((g) => save.played[g.id]).length;
+          const all = games.filter((g) => shelfOf(g) === s.id), tried = all.filter((g) => save.played[g.id]).length;
           return (
             <section key={s.id} className="shelf" style={{ "--shelf": s.color } as CSSProperties} aria-labelledby={`shelf-${s.id}`}>
               <header>
@@ -117,11 +124,11 @@ export default function Home() {
               </header>
               <div className="picks">
                 {list.map((g) => (
-                  <Link key={g.id} id={`pick-${g.id}`} href={`/play/${g.id}`} className={`pick ${lit === g.id ? "lit" : ""}`}>
+                  <Link key={g.id} id={`pick-${g.id}`} href={`/play/${g.id}`} className={`pick ${looks[g.id] ? "has-board" : ""} ${lit === g.id ? "lit" : ""}`}>
                     <b>{g.name}</b>
                     <span className="pick-blurb">{g.blurb}</span>
-                    <span className="pick-meta">{playersLabel(g)} players{save.played[g.id] ? <><br />Played {save.played[g.id]}×</> : null}</span>
-                    <Sprite name={g.icon} size={52} />
+                    <span className="pick-meta">{g.place && <>{g.place}<br /></>}{playersLabel(g)} player{g.max > 1 ? "s" : ""}{save.played[g.id] ? <><br />Played {save.played[g.id]}×</> : null}</span>
+                    {looks[g.id] ? <Image src={`/boards/${g.id}.webp`} alt="" width={190} height={128} unoptimized /> : <Sprite name={g.icon} size={52} />}
                   </Link>
                 ))}
               </div>

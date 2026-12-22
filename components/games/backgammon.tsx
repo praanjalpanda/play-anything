@@ -75,7 +75,7 @@ export default function Backgammon() {
   const zones = [...Array.from({ length: 24 }, (_, i) => i), BAR, OFF].map((at): Zone => {
     const aim = opts.find((o) => o.to === at), mine = pile(s, s.turn, at), side = at === BAR || at === OFF ? s.turn : pile(s, 1, at).length ? 1 : 0, n = pile(s, side, at).length;
     const [p] = aim ? spot(s.turn, at, mine.length, mine.length + 1) : spot(side, at, Math.max(0, n - 1), n);
-    return { id: `z${at}`, at: p, r: 5.4, live: !!aim || from.includes(at), label: `${at === BAR ? "Bar" : at === OFF ? "Borne off" : `Point ${24 - at}`}, ${n ? `${n} ${NAMES[side]}` : "empty"}`, pick: () => (aim ? move(at, aim.d) : setS({ ...s, sel: s.sel === at ? null : at })), text: aim ? <i className="aim" /> : null };
+    return { id: `z${at}`, at: p, r: 5.4, live: !!aim || from.includes(at), label: `${at === BAR ? "Bar" : at === OFF ? "Borne off" : `Point ${24 - at}`}, ${n ? `${n} ${NAMES[side]}` : "empty"}`, pick: () => (aim ? move(at, aim.d) : setS({ ...s, sel: s.sel === at ? null : at })), text: aim ? <i className="goal" /> : null };
   });
   return (
     <>

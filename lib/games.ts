@@ -24,10 +24,21 @@ const PAL = {
   sunset: ["#FFB900", "#FF3D8B"], mint: ["#00EFA5", "#4BD7FF"],
 } as const;
 
+const PLACE: Record<string, string> = {
+  "tic-tac-toe": "England, 1800s", "four-in-a-row": "Parlour game", "dots-and-boxes": "France, 1889", "flip": "London, 1883",
+  "snakes-and-ladders": "India", "nine-mens-morris": "Roman Empire", "morabaraba": "Southern Africa", "achi": "Ghana",
+  "tapatan": "Philippines", "dara": "Nigeria and Niger", "pong-hau-ki": "Southern China", "gomoku": "Japan",
+  "hex": "Piet Hein, 1942", "sim": "Gustavus Simmons, 1969", "kalah": "United States, 1940", "oware": "Ghana and West Africa",
+  "pallanguzhi": "Tamil Nadu, India", "ludo": "England, 1896, from India", "pachisi": "India", "chaupar": "India",
+  "chowka-bhara": "Karnataka, India", "senet": "Egypt, around 3100 BC", "royal-game-of-ur": "Mesopotamia, around 2600 BC", "checkers": "England and America",
+  "chess": "India, then Europe", "go": "China, over 2,500 years ago", "alquerque": "Moorish Spain", "fanorona": "Madagascar",
+  "ugolki": "Russia", "halma": "United States, 1880s", "tablut": "Sápmi, Lapland", "backgammon": "Persia and the Middle East",
+};
+
 const game = (
   id: string, name: string, [min, max]: [number, number], cat: Category, vibe: string,
   icon: SpriteName, pal: keyof typeof PAL, blurb: string, rules: string[],
-): GameInfo => ({ id, name, min, max, cat, vibe, icon, color: PAL[pal][0], color2: PAL[pal][1], blurb, rules });
+): GameInfo => ({ id, name, min, max, cat, vibe, icon, color: PAL[pal][0], color2: PAL[pal][1], place: PLACE[id], blurb, rules });
 
 export const games: GameInfo[] = [
   game("tic-tac-toe", "Tic-Tac-Toe", [2, 2], "strategy", "Quick", "tic-tac-toe", "pink", "Three in a row wins.",
@@ -183,5 +194,16 @@ export const games: GameInfo[] = [
     ["Keep four cards, pass one to the next player.", "Four of a kind? Grab a spoon. Then everyone races for the rest.", "No spoon earns a letter. Spell SPOON and you're out."]),
   ...worldGames,
 ];
+
+export type Shelf = Category | "rows" | "chess" | "draughts" | "hunt" | "sow";
+const FAMILIES: [Shelf, string][] = [
+  ["rows", "tic-tac-toe four-in-a-row ultimate-tic-tac-toe gomoku connect6 nine-mens-morris six-mens-morris twelve-mens-morris morabaraba shax dara achi tapatan nine-holes tant-fant picaria"],
+  ["chess", "chess antichess shatranj chaturanga makruk los-alamos-chess xiangqi shogi minishogi hexapawn breakthrough"],
+  ["draughts", "checkers international-draughts brazilian-draughts canadian-draughts russian-draughts italian-draughts turkish-draughts alquerque fanorona konane surakarta sixteen-soldiers lau-kata-kati felli peralikatuma kharbaga zamma pretwa gol-ekuish choko yote"],
+  ["hunt", "bagh-chal aadu-puli-attam fox-and-geese asalto hare-and-hounds adugo coyote catch-the-hare wolf-and-sheep kaooa three-musketeers tablut hnefatafl tawlbwrdd brandub ard-ri"],
+  ["sow", "kalah oware pallanguzhi congkak toguz-korgool o-an-quan"],
+];
+const FAMILY = new Map(FAMILIES.flatMap(([shelf, ids]) => ids.split(" ").map((id): [string, Shelf] => [id, shelf])));
+export const shelfOf = (g: GameInfo): Shelf => FAMILY.get(g.id) ?? g.cat;
 
 export const playersLabel = (g: GameInfo) => (g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`);

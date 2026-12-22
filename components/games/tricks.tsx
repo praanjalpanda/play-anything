@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Gate, type Card } from "@/components/kit/cards";
+import { Gate, type Card, CardFace } from "@/components/kit/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
@@ -90,9 +90,9 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
   };
 
   const face = (c: Card, on?: () => void, live?: boolean) => (
-    <button key={`${c.s}-${c.r}`} className={`pcard ${cfg.red.includes(c.s) ? "red" : ""} ${live ? "live" : ""}`} onClick={on} disabled={!on}
+    <button key={`${c.s}-${c.r}`} className={`pcard ${cfg.id === "ganjifa" ? "round" : ""} ${cfg.red.includes(c.s) ? "red" : ""} ${live ? "live" : ""}`} onClick={on} disabled={!on}
       aria-label={`${cfg.label(c.r)} of ${cfg.suits[c.s]}`}>
-      <span>{cfg.label(c.r)}</span><span>{cfg.suits[c.s]}</span>
+      {cfg.id === "ganjifa" ? <><span>{cfg.label(c.r)}</span><span>{cfg.suits[c.s]}</span></> : <CardFace {...c} />}
     </button>
   );
   const topBid = Math.max(...s.bids, 15);

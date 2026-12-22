@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { shuffle } from "@/lib/timer";
+import { MEN } from "@/components/table/Figure";
 
 export type Card = { s: number; r: number };
 export const SUITS = ["♠", "♥", "♦", "♣"];
@@ -15,14 +16,36 @@ export const deal = <T,>(cards: T[], players: number, n: number) => ({
 });
 export const bySuit = (a: Card, b: Card) => a.s - b.s || a.r - b.r;
 
+const PIP = ["M0-4.6C2-2 4.6-.4 4.6 1.8 4.6 4 1.8 4.4.7 2.8.8 4 1.3 4.7 2 5.2H-2C-1.3 4.7-.8 4-.7 2.8-1.8 4.4-4.6 4-4.6 1.8-4.6-.4-2-2 0-4.6z", "M0 4.8C-1.6 2.6-4.7 1-4.7-1.7-4.7-4.6-1-4.9 0-2.2 1-4.9 4.7-4.6 4.7-1.7 4.7 1 1.6 2.6 0 4.8z", "M0-5 3.7 0 0 5-3.7 0z", "M0-4.9A2.3 2.3 0 0 1 1.7-1.1 2.3 2.3 0 1 1 .7 2.4C.8 3.8 1.3 4.7 2 5.2H-2C-1.3 4.7-.8 3.8-.7 2.4A2.3 2.3 0 1 1-1.7-1.1 2.3 2.3 0 0 1 0-4.9z"];
+const L = 32, M = 46, R = 60;
+const LAYOUT: Record<number, [number, number][]> = {
+  2: [[M, 30], [M, 100]], 3: [[M, 30], [M, 65], [M, 100]], 4: [[L, 30], [R, 30], [L, 100], [R, 100]], 5: [[L, 30], [R, 30], [M, 65], [L, 100], [R, 100]], 6: [[L, 30], [R, 30], [L, 65], [R, 65], [L, 100], [R, 100]],
+  7: [[L, 30], [R, 30], [M, 47], [L, 65], [R, 65], [L, 100], [R, 100]], 8: [[L, 30], [R, 30], [M, 47], [L, 65], [R, 65], [M, 83], [L, 100], [R, 100]],
+  9: [[L, 28], [R, 28], [L, 52], [R, 52], [M, 65], [L, 78], [R, 78], [L, 102], [R, 102]], 10: [[L, 28], [R, 28], [M, 40], [L, 52], [R, 52], [L, 78], [R, 78], [M, 90], [L, 102], [R, 102]],
+};
+const COURT: Record<number, string> = { 11: MEN.N, 12: MEN.Q, 13: MEN.K };
+
+// Real pip layouts; the court cards are the matching chessmen, printed both ways up
+export function CardFace({ s, r }: Card) {
+  const corner = <><text x={11} y={19} textAnchor="middle" fontSize={17} fontWeight={800} letterSpacing={r === 10 ? -1.5 : 0}>{RANKS[r]}</text><path d={PIP[s]} transform="translate(11 28)" /></>;
+  return (
+    <svg viewBox="0 0 92 130" fill="currentColor" aria-hidden>
+      {corner}<g transform="rotate(180 46 65)">{corner}</g>
+      {r === 1 ? <path d={PIP[s]} transform="translate(46 65) scale(4)" /> : LAYOUT[r]?.map(([x, y]) => <path key={`${x}${y}`} d={PIP[s]} transform={`translate(${x} ${y}) scale(${y > 65 ? -1.5 : 1.5})`} />)}
+      {COURT[r] && <><rect x={22} y={14} width={48} height={102} rx={3} fill="#f6e2ad" stroke="currentColor" strokeWidth={1.2} /><path d="M22 65h48" stroke="currentColor" strokeWidth={1.2} />{[0, 180].map((a) => <g key={a} transform={`rotate(${a} 46 65)`}><path d={COURT[r]} transform="translate(46 44) scale(2.1)" stroke="#fffdf6" strokeWidth={0.6} /><path d={PIP[s]} transform="translate(29 22) scale(.9)" /></g>)}</>}
+    </svg>
+  );
+}
+const BACK = <svg viewBox="0 0 92 130" aria-hidden><rect x={5} y={5} width={82} height={120} rx={5} fill="#8f1f36" />{Array.from({ length: 28 }, (_, i) => <path key={i} transform={`translate(${16 + (i % 4) * 20} ${17 + Math.floor(i / 4) * 16})`} d="M0-7 9 0 0 7-9 0zM0-3.4 4.4 0 0 3.4-4.4 0z" fill="#f0c75e" fillRule="evenodd" fillOpacity={0.75} />)}<rect x={8} y={8} width={76} height={114} rx={3} fill="none" stroke="#fffdf6" strokeWidth={1.4} /></svg>;
+
 export function CardView({ c, on, live, picked, back, label }: { c?: Card; on?: () => void; live?: boolean; picked?: boolean; back?: boolean; label?: string }) {
   if (back || !c)
-    return <button className={`pcard back ${live ? "live" : ""}`} onClick={on} disabled={!on} aria-label={label ?? "Face-down card"} />;
+    return <button className={`pcard back ${live ? "live" : ""}`} onClick={on} disabled={!on} aria-label={label ?? "Face-down card"}>{BACK}</button>;
   const red = c.s === 1 || c.s === 2;
   return (
     <button className={`pcard ${red ? "red" : ""} ${live ? "live" : ""} ${picked ? "picked" : ""}`} onClick={on} disabled={!on}
       aria-label={label ?? `${RANKS[c.r]} of ${["spades", "hearts", "diamonds", "clubs"][c.s]}`} aria-pressed={picked}>
-      <span>{RANKS[c.r]}</span><span>{SUITS[c.s]}</span>
+      <CardFace {...c} />
     </button>
   );
 }

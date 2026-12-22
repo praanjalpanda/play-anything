@@ -10,7 +10,7 @@ const rollN = (n: number) => Array.from({ length: n }, d6);
 export function Die({ v, on, held, label }: { v: number; on?: () => void; held?: boolean; label?: string }) {
   return (
     <button className={`die sm ${held ? "held" : ""}`} onClick={on} disabled={!on} aria-label={label ?? `Die showing ${v}${held ? ", held" : ""}`} aria-pressed={held}>
-      {Array.from({ length: 9 }, (_, k) => <i key={k} className={PIPS[v]?.includes(k) ? "on" : ""} />)}
+      <span key={v} className="die-face">{Array.from({ length: 9 }, (_, k) => <i key={k} className={PIPS[v]?.includes(k) ? "on" : ""} />)}</span>
     </button>
   );
 }

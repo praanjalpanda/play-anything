@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
 import { games, playersLabel } from "@/lib/games";
 import Sprite from "@/components/Sprite";
-import { boards, looks } from "@/components/games";
+import { boards, sceneOf } from "@/components/games";
+import { looks } from "@/components/table/casts";
 import { LOOKS } from "@/components/table/looks";
 import WorldGame from "@/components/games/world";
-
 
 export function generateStaticParams() {
   return games.map((g) => ({ id: g.id }));
@@ -44,26 +44,20 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
       </div>
     );
 
-  const accent = { "--c": game.color, "--c2": game.color2 } as CSSProperties;
-
+  const scene = sceneOf(id, game.cat);
   return (
-    <div className="game-screen" style={accent}>
+    <div className={`game-screen table-page scene scene-${scene}`} style={{ "--c": game.color, "--c2": game.color2 } as CSSProperties}>
       <div className="game-head">
         <Link href="/" className="btn small">◀ Back</Link>
-        <Sprite name={game.icon} size={52} className="game-head-icon" />
-        <div>
-          <h1>{game.name}</h1>
-          <small>{playersLabel(game)} players · {game.vibe}</small>
-        </div>
+        <h1>{game.name}</h1>
+        <small>{playersLabel(game)} players</small>
       </div>
       <main className="stage">
-        <div>
-          <Board />
-        </div>
+        <div className="surface"><Board /></div>
         <aside className="rules">
           <h2>How to play</h2>
           <ol>{game.rules.map((r) => <li key={r}>{r}</li>)}</ol>
-          <p className="muted">Finish a game to earn XP. Wins pay the most.</p>
+          {scene === "poster" && <Sprite name={game.icon} size={300} className="poster-icon" />}
         </aside>
       </main>
     </div>

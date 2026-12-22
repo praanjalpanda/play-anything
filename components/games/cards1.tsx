@@ -44,7 +44,7 @@ export function War() {
     <>
       <Seats counts={[s.a.length, s.b.length]} turn={-1} unit=" cards" />
       <div className="box" style={{ textAlign: "center" }}>
-        <div className="row">{s.last.map((c, i) => <CardView key={i} c={c} />)}</div>
+        <div className="row">{s.last.length ? s.last.map((c, i) => <CardView key={i} c={c} />) : [0, 1].map((i) => <CardView key={i} back />)}</div>
         <p className="status">{s.over ? (winner ? `PLAYER ${winner} WINS!` : "DRAW!") : s.note || `Flip ${s.flips}`}</p>
         <div className="row">
           {s.over ? <button className="primary xl" onClick={start}>Deal again</button> : <>

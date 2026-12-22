@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { LookName } from "@/components/table/looks";
+import type { Category } from "@/lib/games";
 import DotsAndBoxes from "./DotsAndBoxes";
 import { GameOfTheGoose, SnakesAndLadders } from "./track";
 import Charades from "./Charades";
@@ -18,7 +18,6 @@ import { Ganjifa, Hearts, Spades, TwentyNine } from "./tricks";
 import Backgammon from "./backgammon";
 import SeaBattle from "./sea-battle";
 import { SketchIt, SketchTelephone, Sprouts } from "./sketch";
-import { CASTS } from "@/components/table/casts";
 
 export const boards: Record<string, ComponentType> = {
   "dots-and-boxes": DotsAndBoxes,
@@ -85,9 +84,6 @@ export const boards: Record<string, ComponentType> = {
   spoons: Spoons,
 };
 
-// games drawn on a real table; the rest keep the plain layout
-export const looks: Record<string, LookName> = {
-  ...Object.fromEntries(CASTS.map(([id, look]) => [id, look])),
-  "snakes-and-ladders": "jungle", "game-of-the-goose": "farm", ludo: "mela", pachisi: "mughal", chaupar: "rajput", "chowka-bhara": "mysore", senet: "nile", "royal-game-of-ur": "lapis", "yut-nori": "joseon", "hounds-and-jackals": "thebes",
-  kalah: "walnut", oware: "ashanti", pallanguzhi: "chettinad", congkak: "melaka", "toguz-korgool": "steppe", "o-an-quan": "tet", backgammon: "tabla",
-};
+// what the games without a board are played on
+const PAPER = ["dots-and-boxes", "sim", "ultimate-tic-tac-toe", "sprouts", "hangman", "name-place-animal-thing", "word-chain", "sketch-it", "sketch-telephone"], TRAY = ["pig", "farkle", "generala", "liars-dice", "dominoes"];
+export const sceneOf = (id: string, cat: Category) => (PAPER.includes(id) ? "paper" : TRAY.includes(id) ? "tray" : id === "sea-battle" ? "sea" : cat === "cards" ? "baize" : "poster");

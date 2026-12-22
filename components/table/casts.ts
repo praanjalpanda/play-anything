@@ -34,3 +34,10 @@ export const CASTS: [string, LookName, Cast, Record<string, string>?][] = [
   ["breakthrough", "brazil", disc], ["hexapawn", "graph", men], ["lines-of-action", "berry", disc], ["clobber", "honey", disc], ["amazons", "amazon", men],
   ["three-musketeers", "regiment", beasts({ M: "officer", G: "rebel" }), { M: "musketeer", G: "guard" }], ["domineering", "graph", { style: "tile" }], ["chomp", "chocolate", { style: "tile" }],
 ];
+
+// every game with a board, and the look of the table it sits on
+export const looks: Record<string, LookName> = {
+  ...Object.fromEntries(CASTS.map(([id, look]) => [id, look])),
+  "snakes-and-ladders": "jungle", "game-of-the-goose": "farm", ludo: "mela", pachisi: "mughal", chaupar: "rajput", "chowka-bhara": "mysore", senet: "nile", "royal-game-of-ur": "lapis", "yut-nori": "joseon", "hounds-and-jackals": "thebes",
+  kalah: "walnut", oware: "ashanti", pallanguzhi: "chettinad", congkak: "melaka", "toguz-korgool": "steppe", "o-an-quan": "tet", backgammon: "tabla",
+};
