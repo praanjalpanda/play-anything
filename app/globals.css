@@ -9,6 +9,7 @@
 * { box-sizing: border-box; }
 html { color-scheme: dark; }
 body {
+  font-variant-emoji: text;
   margin: 0; min-height: 100vh; overflow-x: hidden;
   font-family: var(--font-body), system-ui, sans-serif; color: var(--text); font-size: 1.125rem;
   background:
@@ -605,7 +606,8 @@ g[role="button"]:hover .sim-edge.s0 { stroke: #ffffff66; }
 .scene-sea .bs-cell.ship { background: linear-gradient(#cdd5dc, #8b98a5); } .scene-sea .bs-cell.miss { background: #0a3f5c99 radial-gradient(circle, #fff 24%, #0000 28%); }
 .scene-sea .bs-cell.hit { background: radial-gradient(circle, #ffe27a 18%, #ff7a2e 22% 52%, #c4301c 56%); } .scene-sea .bs-cell.sunk { background: #2a1a1c radial-gradient(circle, #ff7a2e 22%, #0000 28%); }
 
-.scene-poster { --table: oklch(from color-mix(in oklab, var(--c) 42%, var(--c2)) .5 c h); }
+.scene-poster { --table: color-mix(in srgb, color-mix(in srgb, var(--c) 42%, var(--c2)) 68%, #000); }
+@supports (color: oklch(from color-mix(in oklab, red, blue) .5 c h)) { .scene-poster { --table: oklch(from color-mix(in oklab, var(--c) 42%, var(--c2)) .5 c h); } }
 .poster-icon { margin: 40px 0 0 auto; width: min(100%, 300px); height: auto; }
 @media (max-width: 980px) { .poster-icon { display: none; } }
 .scene-poster .surface { padding-inline: 0; }
