@@ -83,19 +83,11 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
   return (
     <>
       {flat ? <Table {...view} /> : <Table3D {...view} codes={codes} />}
-      <Seats look={look} cast={cast} sides={sides} kinds={lead} turn={me} win={p.win} info={info} note={p.note}>
+      <Seats look={look} cast={cast} sides={sides} kinds={lead} turn={me} win={p.win} info={info} note={p.note} turned={turned}>
         {pick.length > 0 && <div className="row">{pick.map((m, i) => <button key={i} className="primary" onClick={() => go(m)}>{m.tag}</button>)}</div>}
-        <div className="row">
-          {rules.canStop?.(p) && <button className="primary" onClick={() => settle(rules.stop!(p))}>{rules.stopWord ?? "Stop here"}</button>}
-          <button onClick={() => settle(rules.start())}>↻ New game</button>
-        </div>
-        <Views turns={turns} />
+        {rules.canStop?.(p) && <div className="row"><button className="primary" onClick={() => settle(rules.stop!(p))}>{rules.stopWord ?? "Stop here"}</button></div>}
+        <Views turns={turns} onNew={() => settle(rules.start())} />
       </Seats>
-      {(cast.style === "xiangqi" || cast.style === "shogi") && (
-        <details className="guide"><summary>What each piece is</summary>
-          <ul>{(cast.style === "xiangqi" ? Object.entries(HANZI).filter(([k]) => k !== "Z+").map(([k, v]) => [v.join(" "), CHESSMEN[k]]) : Object.entries(KANJI).map(([k, v]) => [v, k.includes("+") ? `promoted ${k === "R+" ? "rook" : CHESSMEN[k[0]]}` : k === "R" ? "rook" : k === "N" ? "knight" : CHESSMEN[k]])).map(([g, n]) => <li key={g}><b>{g}</b> {n}</li>)}</ul>
-        </details>
-      )}
     </>
   );
 }

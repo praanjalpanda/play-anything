@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { blank, buttonsOf, PIPS, type DiceKind, type FieldProps, type Pt, type Relief, type Shape, type Token } from "./Field";
 import { openStage } from "./stage";
 import { BoardArt, boardBox } from "./Table";
+import { useTall } from "./Views";
 
 const TAU = Math.PI * 2;
 const lathe = (pts: [number, number][]) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 36);
@@ -107,10 +108,10 @@ function buildRelief({ snakes, ladders }: Relief, world: THREE.Group, trash: { d
 
 type Stage = { show: (p: FieldProps) => void; end: () => void };
 
-function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm: boolean): Stage {
+function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm: boolean, tall: boolean): Stage {
   const { look, w, h, wells, relief } = first, box = boardBox(blank(w, h)), big = Math.max(w, h), die = big * (first.dice?.kind === "d6" ? 0.072 : 0.068);
-  const stage = openStage({ host, art, ...box, look, calm, head: big * 0.05, apron: first.dice ? die * 2.9 : 0, deep: wells ? big * 0.075 : 0, wells: wells?.map((o) => ({ ...o, x: o.x - w / 2, y: o.y - h / 2 })) });
-  const { world, trash, paint, poke, tw, thick } = stage, put = ([x, y]: Pt, up = 0) => new THREE.Vector3(x - w / 2, up, y - h / 2);
+  const stage = openStage({ host, art, ...box, look, calm, tall, head: big * 0.05, apron: first.dice ? die * 2.9 : 0, deep: wells ? big * 0.075 : 0, wells: wells?.map((o) => ({ ...o, x: o.x - w / 2, y: o.y - h / 2 })) });
+  const { world, trash, paint, poke, tw, thick, near } = stage, put = ([x, y]: Pt, up = 0) => new THREE.Vector3(x - w / 2, up, y - h / 2);
   if (relief) buildRelief(relief, world, trash, put);
 
   const geos = new Map<Shape, THREE.BufferGeometry>(), ring = new THREE.TorusGeometry(1.26, 0.13, 10, 40).rotateX(Math.PI / 2), glow = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true });
@@ -144,7 +145,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm
       body.rotation.set(...POSE[kind](v));
       spot.add(body);
       spot.scale.setScalar(die);
-      spot.position.set((i - (values.length - 1) / 2) * gap * die, -thick + REST[kind] * die, box.H / 2 + die * 1.55 + Math.sin(i * 2.4 + roll) * die * 0.12);
+      spot.position.set((i - (values.length - 1) / 2) * gap * die, -thick + REST[kind] * die, near + die * 1.55 + Math.sin(i * 2.4 + roll) * die * 0.12);
       spot.rotation.y = Math.sin(i * 7.1 + roll * 3.3) * (kind === "d6" ? 0.5 : 0.28);
       hands.add(spot);
       if (still) return;
@@ -201,15 +202,15 @@ function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm
 }
 
 export default function Field3D(p: FieldProps) {
-  const { look, w, h, art, wells, relief } = p, id = useId().replace(/:/g, ""), host = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), stage = useRef<Stage>(null), latest = useRef(p), geo = blank(w, h), { B, W, H } = boardBox(geo);
+  const { look, w, h, art, wells, relief } = p, id = useId().replace(/:/g, ""), host = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), stage = useRef<Stage>(null), latest = useRef(p), geo = blank(w, h), { B, W, H } = boardBox(geo), tall = useTall(w, h);
   useEffect(() => {
     latest.current = p;
     stage.current?.show(p);
   });
   useEffect(() => {
-    stage.current = build(host.current!, svg.current!, latest.current, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    stage.current = build(host.current!, svg.current!, latest.current, matchMedia("(prefers-reduced-motion: reduce)").matches, tall);
     return () => { stage.current?.end(); stage.current = null; };
-  }, [look, w, h, wells, relief]);
+  }, [look, w, h, wells, relief, tall]);
   return (
     <div ref={host} className="tbl tbl3" style={{ "--ar": W / (p.dice ? H * 1.2 : H) } as CSSProperties}>
       <div hidden><svg ref={svg} viewBox={`${-B} ${-B} ${W} ${H}`}><BoardArt geo={geo} look={look} id={id} />{art}</svg></div>

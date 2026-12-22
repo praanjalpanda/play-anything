@@ -37,11 +37,10 @@ function TrackGame({ g }: { g: Setup }) {
         const hops = (s.trail[p] ?? []).map((q) => g.at(q, p)), ride = s.slid[p] ? g.slide!(s.slid[p]) : [];
         return { id: String(p), at: crowd(p), color: SEATS[p][1], shape: "pawn" as const, r: 2.7, path: [...hops, ...ride], glide: ride.length ? hops.length : undefined };
       })} />
-      <Roster over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note}
+      <Roster onNew={() => setS(null)} over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note}
         rows={s.pos.map((n, p) => ({ name: NAMES[p], color: SEATS[p][1], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: "Your roll", info: n ? `On ${n}, ${g.goal - n} to go` : "At the start" }))}>
         <div className="row">
           <button className="primary xl" onClick={roll} disabled={rolling || s.winner >= 0}>Roll</button>
-          <button onClick={() => setS(null)}>↻ New game</button>
         </div>
       </Roster>
     </>

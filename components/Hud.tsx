@@ -5,6 +5,23 @@ import { useEffect, useRef, useState } from "react";
 import Sprite from "@/components/Sprite";
 import { BADGES, XP_PER_LEVEL, feedback, levelOf, rankOf, setSettings, sfx, shakeStrength, toggleMute, useSave } from "@/lib/arcade";
 
+export function Settings() {
+  const save = useSave();
+  return (
+    <>
+      <label>
+        Screen shake
+        <input type="range" min={0} max={100} step={10} value={Math.round(shakeStrength(save) * 100)} onChange={(e) => setSettings({ shake: +e.target.value / 100 })} />
+        <span className="pct">{Math.round(shakeStrength(save) * 100)}%</span>
+      </label>
+      <label>
+        <input type="checkbox" checked={save.reduceFlash} onChange={(e) => setSettings({ reduceFlash: e.target.checked })} />
+        Reduce flashing
+      </label>
+    </>
+  );
+}
+
 export default function Hud() {
   const save = useSave();
   const [open, setOpen] = useState(false);
@@ -57,15 +74,7 @@ export default function Hud() {
       {open && (
         <div ref={panel} className="settings" role="dialog" aria-label="Settings" data-modal>
           <p className="section-title">SETTINGS</p>
-          <label>
-            Screen shake
-            <input type="range" min={0} max={100} step={10} value={Math.round(shakeStrength(save) * 100)} onChange={(e) => setSettings({ shake: +e.target.value / 100 })} />
-            <span className="pct">{Math.round(shakeStrength(save) * 100)}%</span>
-          </label>
-          <label>
-            <input type="checkbox" checked={save.reduceFlash} onChange={(e) => setSettings({ reduceFlash: e.target.checked })} />
-            Reduce flashing
-          </label>
+          <Settings />
           <button className="small" onClick={() => feedback("large", sfx.win, "+50")}>Test effects</button>
         </div>
       )}

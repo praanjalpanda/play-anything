@@ -6,7 +6,7 @@ import { SOWS, startSow, total, type Option, type Sow } from "@/lib/table/sow";
 import Field, { Roster, type Pt, type Token, type Zone } from "@/components/table/Field";
 import { LOOKS, type LookName } from "@/components/table/looks";
 import type { Well } from "@/components/table/stage";
-import { useTurned } from "@/components/table/Views";
+import { useTall, useTurned } from "@/components/table/Views";
 
 type Bench = { id: string; look: LookName; seeds: string[]; r: number; w: number; h: number; wells: Well[]; tags: Pt[] };
 // near row left to right, far row right to left, then the near and far stores
@@ -47,7 +47,7 @@ function SowBoard({ id }: { id: string }) {
   const last = s.log.reduce((m, d) => Math.max(m, d[2]), 1), beat = Math.min(0.12, 3.4 / last), trips = new Map<number, [number, number][]>();
   s.log.forEach(([seed, pit, t]) => trips.set(seed, [...(trips.get(seed) ?? []), [pit, t]]));
 
-  const turned = useTurned((s.win === 0 || s.win === 1 ? s.win : s.turn) === 1, s.log.length ? last * beat * 1000 + 500 : 500);
+  const tall = useTall(b.w, b.h), turned = useTurned((s.win === 0 || s.win === 1 ? s.win : s.turn) === 1, s.log.length ? last * beat * 1000 + 500 : 500);
   const tokens: Token[] = s.holes.flatMap((ids, hole) => ids.map((seed, k) => {
     const heavy = (g.worth?.(seed) ?? 1) > 1, r = heavy ? b.r * 2.3 : b.r, trip = trips.get(seed) ?? [];
     return { id: String(seed), ...slot(b.wells[hole], heavy ? 0 : k, b.r, deep), color: heavy ? "#c0392b" : b.seeds[seed % b.seeds.length], shape: "seed" as const, r, path: trip.slice(0, -1).map(([p]): Pt => [b.wells[p].x, b.wells[p].y]), when: trip.length ? trip.map(([, t]) => t * beat) : undefined };
@@ -63,10 +63,9 @@ function SowBoard({ id }: { id: string }) {
   return (
     <>
       <Field turned={turned} look={look} w={b.w} h={b.h} wells={b.wells} tokens={tokens} zones={zones} art={<path d={g.big ? `M34 52H134` : `M29 33H${b.w - 29}`} stroke={look.trim} strokeWidth={0.8} strokeDasharray="2.4 1.8" />} />
-      <Roster turns over={s.win >= 0} note={s.win === 2 ? "Draw." : s.win >= 0 ? `${look.names[s.win as 0 | 1]} wins, ${Math.max(...stores.map((k) => total(g, s, k)))} to ${Math.min(...stores.map((k) => total(g, s, k)))}.` : s.note}
-        rows={[1, 0].map((who) => ({ name: look.names[who], color: colors[who], on: s.win < 0 && s.turn === who, won: s.win === who, info: `${total(g, s, stores[who])} captured · ${(who === 1) !== turned ? "top" : "bottom"} row` }))}>
-        {ask >= 0 && s.win < 0 && <div className="row">{([-1, 1] as const).map((d) => <button key={d} className="primary" onClick={() => play({ pit: ask, way: (s.turn && !turned ? -d : d) as 1 | -1 })}>{d < 0 ? "◀ Sow left" : "Sow right ▶"}</button>)}</div>}
-        <div className="row"><button onClick={() => { setAsk(-1); setS(startSow(id)); }}>↻ New game</button></div>
+      <Roster turns turned={turned} onNew={() => { setAsk(-1); setS(startSow(id)); }} over={s.win >= 0} note={s.win === 2 ? "Draw." : s.win >= 0 ? `${look.names[s.win as 0 | 1]} wins, ${Math.max(...stores.map((k) => total(g, s, k)))} to ${Math.min(...stores.map((k) => total(g, s, k)))}.` : s.note}
+        rows={[1, 0].map((who) => ({ name: look.names[who], color: colors[who], on: s.win < 0 && s.turn === who, won: s.win === who, info: `${total(g, s, stores[who])} captured · ${(who === 1) !== turned ? (tall ? "left" : "top") : tall ? "right" : "bottom"} row` }))}>
+        {ask >= 0 && s.win < 0 && <div className="row">{([-1, 1] as const).map((d) => <button key={d} className="primary" onClick={() => play({ pit: ask, way: (s.turn && !turned ? -d : d) as 1 | -1 })}>{d < 0 ? (tall ? "▼ Sow down" : "◀ Sow left") : tall ? "Sow up ▲" : "Sow right ▶"}</button>)}</div>}
       </Roster>
     </>
   );

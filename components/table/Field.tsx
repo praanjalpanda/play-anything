@@ -8,7 +8,7 @@ import { inkOn } from "./Figure";
 import type { Look } from "./looks";
 import type { Well } from "./stage";
 import { BoardArt, boardBox } from "./Table";
-import { Views } from "./Views";
+import { Views, useTall } from "./Views";
 
 export type Pt = [number, number];
 export type Shape = "pawn" | "disc" | "seed" | "peg";
@@ -68,10 +68,11 @@ function FlatToken({ t }: { t: Token }) {
 }
 
 function Flat(p: FieldProps) {
-  const { look, w, h, art, tokens, dice, wells, relief, turned } = p, id = useId().replace(/:/g, ""), geo = blank(w, h), { B, W, H } = boardBox(geo), foot = dice ? 16 : 1.6;
+  const { look, w, h, art, tokens, dice, wells, relief, turned } = p, id = useId().replace(/:/g, ""), geo = blank(w, h), { B, W, H } = boardBox(geo), foot = dice ? 16 : 1.6, tall = useTall(w, h), [across, down] = tall ? [H, W] : [W, H];
   return (
-    <div className="tbl" style={{ aspectRatio: `${W} / ${H + foot}`, "--ar": W / (H + foot), "--mark": look.mark } as CSSProperties}>
-      <svg viewBox={`${-B} ${-B} ${W} ${H + foot}`} aria-hidden>
+    <div className="tbl" style={{ aspectRatio: `${across} / ${down + foot}`, "--ar": across / (down + foot), "--mark": look.mark } as CSSProperties}>
+      <svg viewBox={`${-B} ${-B} ${across} ${down + foot}`} aria-hidden>
+        <g transform={tall ? `translate(0 ${w}) rotate(-90)` : undefined}>
         <g className={`turner ${turned ? "turned" : ""}`} style={{ transformOrigin: `${w / 2}px ${h / 2}px` }}>
         <BoardArt geo={geo} look={look} id={id} />
         {art}
@@ -80,11 +81,12 @@ function Flat(p: FieldProps) {
         {relief?.snakes.map((s, i) => <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points={s.pts.join(" ")} stroke="#0006" strokeWidth={4.2} transform="translate(.5 .8)" /><polyline points={s.pts.join(" ")} stroke={s.color} strokeWidth={3.4} /><polyline points={s.pts.join(" ")} stroke="#fff6" strokeWidth={1.1} strokeDasharray="1.4 2.2" /><circle cx={s.pts[0][0]} cy={s.pts[0][1]} r={2.6} fill={s.color} /><g fill="#fff"><circle cx={s.pts[0][0] - 1} cy={s.pts[0][1] - 0.8} r={0.8} /><circle cx={s.pts[0][0] + 1} cy={s.pts[0][1] - 0.8} r={0.8} /></g></g>)}
         {tokens.map((t) => <FlatToken key={t.id} t={t} />)}
         </g>
-        {dice && <g transform={`translate(${w / 2} ${h + B + 9})`}>{dice.values.map((v, i) => <FlatDie key={i} kind={dice.kind} v={v} x={(i - (dice.values.length - 1) / 2) * 13} />)}</g>}
+        </g>
+        {dice && <g transform={`translate(${(tall ? h : w) / 2} ${(tall ? w : h) + B + 9})`}>{dice.values.map((v, i) => <FlatDie key={i} kind={dice.kind} v={v} x={(i - (dice.values.length - 1) / 2) * 13} />)}</g>}
       </svg>
-      {buttonsOf(p).map((b) => (turned ? { ...b, at: [w - b.at[0], h - b.at[1]] } : b)).map((b) => (
+      {buttonsOf(p).map((b) => (turned ? { ...b, at: [w - b.at[0], h - b.at[1]] } : b)).map((b) => (tall ? { ...b, at: [b.at[1], w - b.at[0]] } : b)).map((b) => (
         <button key={b.id} type="button" className={`spot ${b.live ? "live" : ""}`} disabled={!b.live} onClick={b.pick} aria-label={b.label}
-          style={{ left: `${((b.at[0] + B) / W) * 100}%`, top: `${((b.at[1] + B) / (H + foot)) * 100}%`, width: `${((b.r * 2) / W) * 100}%`, height: `${((b.r * 2) / (H + foot)) * 100}%` }}>{b.text}</button>
+          style={{ left: `${((b.at[0] + B) / across) * 100}%`, top: `${((b.at[1] + B) / (down + foot)) * 100}%`, width: `${((b.r * 2) / across) * 100}%`, height: `${((b.r * 2) / (down + foot)) * 100}%` }}>{b.text}</button>
       ))}
     </div>
   );
@@ -100,9 +102,9 @@ export default function Field(p: FieldProps) {
 }
 
 type Row = { name: string; color: string; info?: ReactNode; on?: boolean; won?: boolean; say?: string };
-export function Roster({ rows, note, over, turns, children }: { rows: Row[]; note?: ReactNode; over?: boolean; turns?: boolean; children?: ReactNode }) {
+export function Roster({ rows, note, over, turns, turned, onNew, children }: { rows: Row[]; note?: ReactNode; over?: boolean; turns?: boolean; turned?: boolean; onNew: () => void; children?: ReactNode }) {
   return (
-    <div className="seats">
+    <div className={`seats ${rows.length === 2 ? "duel" : ""} ${turned ? "far" : ""}`} style={{ "--n": rows.length } as CSSProperties}>
       {rows.map((r) => (
         <div key={r.name} className={`seat ${r.on ? "on" : ""} ${r.won ? "won" : ""}`}>
           <svg width={30} height={30} viewBox="-12 -12 24 24" aria-hidden><circle r={11} fill={r.color} /><circle r={5.5} fill="#fff" fillOpacity={0.35} /></svg>
@@ -112,7 +114,7 @@ export function Roster({ rows, note, over, turns, children }: { rows: Row[]; not
       ))}
       <p className={`call ${over ? "over" : ""}`} role="status">{note}</p>
       {children}
-      <Views turns={turns} />
+      <Views turns={turns} onNew={onNew} />
     </div>
   );
 }

@@ -123,11 +123,10 @@ function RaceBoard({ id }: { id: string }) {
   return (
     <>
       <Field key={s ? count : 0} look={LOOKS[skin.look]} w={w} h={h} art={picture} dice={dice} tokens={tokens} />
-      <Roster over={s.winner >= 0} note={s.winner >= 0 ? `${names[s.winner]} win${/s$/.test(names[s.winner]) ? "" : "s"}!` : rolling ? "Throwing…" : s.note || (s.roll ? "Pick a glowing piece." : "")}
+      <Roster onNew={() => setS(cfg.players.length === 1 ? beginRace(cfg, cfg.players[0]) : null)} over={s.winner >= 0} note={s.winner >= 0 ? `${names[s.winner]} win${/s$/.test(names[s.winner]) ? "" : "s"}!` : rolling ? "Throwing…" : s.note || (s.roll ? "Pick a glowing piece." : "")}
         rows={s.pos.map((pp, p) => ({ name: names[p], color: SEATS[p][1], on: s.winner < 0 && s.turn === p, won: s.winner === p, say, info: `${pp.filter((i) => i >= R.L).length} of ${cfg.pieces} home` }))}>
         <div className="row">
           <button className="primary xl" onClick={doRoll} disabled={rolling || !!s.roll || s.winner >= 0}>Throw</button>
-          <button onClick={() => setS(cfg.players.length === 1 ? beginRace(cfg, cfg.players[0]) : null)}>↻ New game</button>
         </div>
       </Roster>
     </>

@@ -6,9 +6,16 @@ import { HISTORY } from "@/lib/history";
 import About from "@/components/About";
 import Sprite from "@/components/Sprite";
 import { boards, sceneOf } from "@/components/games";
-import { looks } from "@/components/table/casts";
+import { CASTS, looks } from "@/components/table/casts";
+import { HANZI, KANJI } from "@/components/table/Figure";
 import { LOOKS } from "@/components/table/looks";
 import WorldGame from "@/components/games/world";
+
+const MEN: Record<string, string> = { K: "king", F: "counsellor", E: "elephant", N: "horse", R: "chariot", P: "pawn", S: "silver", G: "gold", B: "bishop", L: "lance", H: "horse", A: "advisor", C: "cannon", Z: "soldier" };
+const SIGNS: Record<string, string[][]> = {
+  xiangqi: Object.entries(HANZI).filter(([k]) => k !== "Z+").map(([k, v]) => [v.join(" "), MEN[k]]),
+  shogi: Object.entries(KANJI).map(([k, v]) => [v, `${k.includes("+") ? "promoted " : ""}${k[0] === "R" ? "rook" : k[0] === "N" ? "knight" : MEN[k[0]]}`]),
+};
 
 export function generateStaticParams() {
   return games.map((g) => ({ id: g.id }));
@@ -28,11 +35,14 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const Board = boards[id];
   if (!game || (!Board && !looks[id])) notFound();
 
+  const pieces = SIGNS[CASTS.find(([game]) => game === id)?.[2].style ?? ""];
   const head = (
     <div className="game-head">
-      <Link href="/" className="btn small">◀ Back</Link>
+      <Link href="/" className="btn small leave" aria-label="Back"><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 2 2 9l7 7" /></svg><span>Back</span></Link>
       <h1>{game.name}</h1>
-      <About name={game.name} place={game.place} rules={game.rules} history={HISTORY[id]} />
+      <About name={game.name} place={game.place} rules={game.rules} history={HISTORY[id]}>
+        {pieces && <><h3>What each piece is</h3><ul className="pieces">{pieces.map(([sign, name]) => <li key={sign}><b>{sign}</b> {name}</li>)}</ul></>}
+      </About>
       <small>{game.place && `${game.place} · `}{playersText(game)}</small>
     </div>
   );

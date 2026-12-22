@@ -82,11 +82,10 @@ export default function Backgammon() {
   return (
     <>
       <Field turned={turned} look={look} w={W} h={H} art={ART} tokens={tokens} zones={zones} dice={{ ...dice, spent: rolling || !s.dice.length ? 0 : dice.values.length - s.dice.length }} />
-      <Roster turns over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
+      <Roster turns turned={turned} onNew={() => setS(start())} over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
         rows={[1, 0].map((p) => ({ name: NAMES[p], color: colors[p], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: s.dice.length ? `Moves left: ${s.dice.join(", ")}` : "Your roll", info: `${pile(s, p, OFF).length} of 15 off${pile(s, p, BAR).length ? ` · ${pile(s, p, BAR).length} on the bar` : ""}` }))}>
         <div className="row">
           <button className="primary xl" onClick={roll} disabled={rolling || !!s.dice.length || s.winner >= 0}>Roll</button>
-          <button onClick={() => setS(start())}>↻ New game</button>
         </div>
       </Roster>
     </>

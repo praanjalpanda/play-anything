@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-type Props = { name: string; place?: string; rules: string[]; history: string };
+type Props = { name: string; place?: string; rules: string[]; history: string; children?: ReactNode };
 
-export default function About({ name, place, rules, history }: Props) {
+export default function About({ name, place, rules, history, children }: Props) {
   const box = useRef<HTMLDialogElement>(null), opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -30,6 +30,7 @@ export default function About({ name, place, rules, history }: Props) {
             </header>
             <h3>How to play</h3>
             <ol>{rules.map((r) => <li key={r}>{r}</li>)}</ol>
+            {children}
             <h3>History</h3>
             {place && <p className="where">{place}</p>}
             <p>{history}</p>

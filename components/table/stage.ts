@@ -27,7 +27,7 @@ export const picture = (svg: SVGSVGElement, w: number, h: number, under?: string
 
 export type Spot = { el: HTMLElement; p: THREE.Vector3; r: number };
 export type Well = { x: number; y: number; rx: number; ry: number };
-type Opts = { host: HTMLDivElement; art: SVGSVGElement; W: number; H: number; B: number; look: Look; calm: boolean; head: number; upright?: boolean; apron?: number; wells?: Well[]; deep?: number };
+type Opts = { host: HTMLDivElement; art: SVGSVGElement; W: number; H: number; B: number; look: Look; calm: boolean; head: number; upright?: boolean; apron?: number; wells?: Well[]; deep?: number; tall?: boolean };
 
 // A board with holes cut through it, so the bowls below are really below the surface
 function drilled(W: number, H: number, thick: number, wells: Well[]) {
@@ -39,8 +39,8 @@ function drilled(W: number, H: number, thick: number, wells: Well[]) {
 }
 
 // Renderer, light, board and camera. Every 3D table in the app is one of these with pieces on it.
-export function openStage({ host, art, W, H, B, look, calm, head, upright, apron = 0, wells, deep = 0 }: Opts) {
-  const thick = Math.max(B * 0.56, deep), span = Math.max(W, H + apron);
+export function openStage({ host, art, W, H, B, look, calm, head, upright, apron = 0, wells, deep = 0, tall }: Opts) {
+  const thick = Math.max(B * 0.56, deep), base = tall ? Math.PI / 2 : 0, near = (tall ? W : H) / 2, span = Math.max(W, H) + apron;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -102,12 +102,13 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
   };
 
   // Real buttons are moved over the projected points, so clicks, keys and gamepads work exactly as they do in 2D
-  const v = new THREE.Vector3(), look0 = new THREE.Vector3(0, world.position.y, tilt ? 0 : H * 0.045 + apron / 2), eye = { x: 0, y: 0 };
+  const v = new THREE.Vector3(), look0 = new THREE.Vector3(0, world.position.y, tilt ? 0 : near * 0.09 + apron / 2), eye = { x: 0, y: 0 };
   const onScreen = (p: THREE.Vector3) => world.localToWorld(p).project(camera);
   let spots: Spot[] = [], dist = span * 3, w = 1, h = 1;
   const aim = () => {
     // Step back while the board swings round, or its corners leave the frame
-    const a = 0.9 + eye.y * 0.1, b = eye.x * 0.16, d = dist * (1 + 0.2 * Math.abs(Math.sin(world.rotation.y)));
+    // A tall screen has height to spare, so look down more steeply and let the board fill it
+    const a = (w < h ? 1.16 : 0.9) + eye.y * 0.1, b = eye.x * 0.16, d = dist * (1 + 0.2 * Math.abs(Math.sin(world.rotation.y - base)));
     camera.position.set(Math.sin(b) * Math.cos(a) * d, Math.sin(a) * d, Math.cos(b) * Math.cos(a) * d).add(look0);
     camera.lookAt(look0);
     camera.updateMatrixWorld();
@@ -122,6 +123,7 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
       el.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d * 0.92}px`;
     }
   };
+  const corners = [[-W / 2, -H / 2], [W / 2, -H / 2], [-W / 2, H / 2], [W / 2, H / 2]];
   const fit = () => {
     w = host.clientWidth;
     h = host.clientHeight;
@@ -130,14 +132,17 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const keep = { ...eye }, swing = world.rotation.y;
-    eye.x = eye.y = world.rotation.y = 0;
+    eye.x = eye.y = 0;
+    world.rotation.y = base;
     world.updateMatrixWorld();
     // Closest distance at which the board fits, then slide the picture so equal space is left above and below
     for (dist = span * 1.2; dist < span * 8; dist *= 1.02) {
       aim();
-      const [far, near] = [-1, 1].map((z) => onScreen(v.set(W / 2, z < 0 ? head : -thick, (z * H) / 2 + (z > 0 ? apron : 0))).clone());
-      if (Math.max(far.x, near.x) > 0.97 || far.y - near.y > 1.9) continue;
-      camera.projectionMatrix.elements[9] = (far.y + near.y) / 2;
+      const edge = corners.map(([x, z]) => { world.localToWorld(v.set(x, 0, z)); return v.setY(v.y + (v.z < 0 ? head : -thick)).project(camera).clone(); });
+      if (apron) edge.push(new THREE.Vector3(0, -thick, near + apron).project(camera));
+      const top = Math.max(...edge.map((p) => p.y)), low = Math.min(...edge.map((p) => p.y));
+      if (Math.max(...edge.map((p) => Math.abs(p.x))) > 0.97 || top - low > 1.9) continue;
+      camera.projectionMatrix.elements[9] = (top + low) / 2;
       break;
     }
     Object.assign(eye, keep);
@@ -163,10 +168,11 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
   if (!calm) host.addEventListener("pointermove", pan);
 
   const aimAt = (list: Spot[]) => { spots = list; place(); };
-  let opened = false, facing = 0;
+  let opened = false, facing = base;
+  world.rotation.y = base;
   const open = () => { opened = true; fit(); if (!calm && !tilt) gsap.from(world.rotation, { y: "-=0.5", duration: 0.9, ease: "power3.out", onUpdate: () => { aim(); place(); }, ...tw }); };
   const turn = (far: boolean, each?: (y: number) => void) => {
-    const y = far ? Math.PI : 0, step = () => { aim(); place(); each?.(world.rotation.y); };
+    const y = base + (far ? Math.PI : 0), step = () => { aim(); place(); each?.(world.rotation.y); };
     if (y === facing) return;
     facing = y;
     if (opened && !calm) return void gsap.to(world.rotation, { y, duration: 0.8, ease: "power2.inOut", overwrite: true, onUpdate: step, ...tw });
@@ -184,5 +190,5 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
     renderer.domElement.remove();
     spots.forEach((s) => s.el.removeAttribute("style"));
   };
-  return { world, thick, trash, paint, poke, gone, tw, aimAt, open, turn, facing: () => facing, end };
+  return { world, thick, near, trash, paint, poke, gone, tw, aimAt, open, turn, facing: () => facing, end };
 }

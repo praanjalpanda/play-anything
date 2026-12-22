@@ -6,12 +6,12 @@ export const Token = ({ side, kind = "", look, cast, size = 34 }: { side: 1 | 2;
   <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden><Figure side={side} kind={kind} color={side === 1 ? look.a : look.b} r={10} cast={cast} /></svg>
 );
 
-type Props = { look: Look; cast: Cast; sides: [string, string]; kinds?: [string, string]; turn: number; win: number; info?: [ReactNode, ReactNode]; note?: string; children?: ReactNode };
+type Props = { look: Look; cast: Cast; sides: [string, string]; kinds?: [string, string]; turn: number; win: number; info?: [ReactNode, ReactNode]; note?: string; turned?: boolean; children?: ReactNode };
 
 // Who is playing, whose turn it is, and what just happened. The top seat sits at the top of the board.
-export default function Seats({ look, cast, sides, kinds = ["", ""], turn, win, info, note, children }: Props) {
+export default function Seats({ look, cast, sides, kinds = ["", ""], turn, win, info, note, turned, children }: Props) {
   return (
-    <div className="seats">
+    <div className={`seats duel ${turned ? "far" : ""}`}>
       {([2, 1] as const).map((s) => (
         <div key={s} className={`seat ${!win && turn === s ? "on" : ""} ${win === s ? "won" : ""}`}>
           <Token side={s} kind={kinds[s - 1]} look={look} cast={cast} />

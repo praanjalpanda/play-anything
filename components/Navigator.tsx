@@ -50,6 +50,7 @@ export default function Navigator() {
 
   // Game boards stream in behind Suspense, so the first control may not exist yet on route change.
   useEffect(() => {
+    if (matchMedia("(hover: none)").matches) return; // a finger has no use for a starting focus
     let tries = 0;
     let timer = 0;
     const land = () => {

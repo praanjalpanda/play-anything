@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { games, playersText, shelfOf, type Shelf } from "@/lib/games";
-import { BADGES, sfx, useSave } from "@/lib/arcade";
+import { BADGES, XP_PER_LEVEL, levelOf, rankOf, sfx, toggleMute, useSave } from "@/lib/arcade";
 import FourInARow from "@/components/games/FourInARow";
+import { Settings } from "@/components/Hud";
 import PixelField from "@/components/PixelField";
 import Sprite from "@/components/Sprite";
 import { looks } from "@/components/table/casts";
@@ -31,16 +32,31 @@ const STEPS: { icon: SpriteName; title: string; text: string }[] = [
   { icon: "trophy", title: "Stack XP", text: "Every finished game earns XP, levels you up and unlocks trophies." },
 ];
 
+// What is on show lives in the address, so a phone's back button steps out of a shelf before it leaves the app
+type View = "all" | "you" | Shelf;
+const watch = (f: () => void) => { addEventListener("popstate", f); return () => removeEventListener("popstate", f); };
+const readView = () => (new URLSearchParams(location.search).get("view") ?? "all") as View;
+const show = (to: View) => {
+  const from = readView();
+  if (to === from) return;
+  history[from === "all" ? "pushState" : "replaceState"](null, "", to === "all" ? "/" : `/?view=${to}`);
+  dispatchEvent(new PopStateEvent("popstate"));
+};
+
 export default function Home() {
   const router = useRouter();
   const save = useSave();
-  const [tab, setTab] = useState<"all" | Shelf>("all");
+  const view = useSyncExternalStore(watch, readView, () => "all" as View), tab = view === "you" ? "all" : view;
+  useEffect(() => document.querySelector('.tabs [aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), [tab]);
   const [query, setQuery] = useState("");
   const [lit, setLit] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
   const shown = games.filter((g) => (tab === "all" || shelfOf(g) === tab) && (!q || `${g.name} ${g.blurb} ${g.vibe} ${g.place ?? ""}`.toLowerCase().includes(q)));
 
+  const level = levelOf(save.xp), browse = (to: View) => { show(to); scrollTo(0, 0); };
+
   const surprise = () => {
+    if (view === "you") show("all");
     const target = shown[Math.floor(Math.random() * shown.length)].id;
     setLit(target);
     document.getElementById(`pick-${target}`)!.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -68,7 +84,12 @@ export default function Home() {
   };
 
   return (
-    <main className="site">
+    <main className="site" data-view={view === "all" && q ? "found" : view}>
+      <header className="app-top">
+        <b>Play Anything</b>
+        <button onClick={() => browse("you")} aria-label={`Level ${level}, ${save.xp % XP_PER_LEVEL} of ${XP_PER_LEVEL} XP`}>LV {level}</button>
+      </header>
+
       <section className="hero">
         <PixelField />
         <div className="hero-copy">
@@ -98,9 +119,9 @@ export default function Home() {
       <section id="games" className="games">
         <div className="toolbar">
           <div className="tabs" role="group" aria-label="Filter by type">
-            <button aria-pressed={tab === "all"} onClick={() => setTab("all")}>All {games.length}</button>
+            <button aria-pressed={tab === "all"} onClick={() => show("all")}>All {games.length}</button>
             {SHELVES.map((s) => (
-              <button key={s.id} aria-pressed={tab === s.id} style={{ "--shelf": s.color } as CSSProperties} onClick={() => setTab(s.id)}>{s.label}</button>
+              <button key={s.id} aria-pressed={tab === s.id} style={{ "--shelf": s.color } as CSSProperties} onClick={() => show(s.id)}>{s.label}</button>
             ))}
           </div>
           <label className="search">
@@ -121,6 +142,7 @@ export default function Home() {
                 <h2 id={`shelf-${s.id}`}>{s.label}</h2>
                 <p>{tried} of {all.length} played</p>
                 <div className="pips" aria-hidden>{all.map((g) => <i key={g.id} className={save.played[g.id] ? "on" : ""} />)}</div>
+                <button className="see-all" onClick={() => browse(s.id)} aria-label={`See all ${s.label}`}>All {all.length} ▶</button>
               </header>
               <div className="picks">
                 {list.map((g) => (
@@ -150,6 +172,15 @@ export default function Home() {
         </ol>
       </section>
 
+      <section className="you">
+        <h2>Level {level}</h2>
+        <p>{rankOf(level)}</p>
+        <div className="you-xp"><i style={{ width: `${((save.xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100}%` }} /></div>
+        <p>{XP_PER_LEVEL - (save.xp % XP_PER_LEVEL)} XP to level {level + 1}</p>
+        <label><input type="checkbox" checked={!save.muted} onChange={toggleMute} /> Sound</label>
+        {view === "you" && <Settings />}
+      </section>
+
       <section id="trophies" className="plain">
         <h2>Trophy room <span>{save.badges.length}/{BADGES.length}</span></h2>
         <div className="badges">
@@ -165,6 +196,12 @@ export default function Home() {
           })}
         </div>
       </section>
+
+      <nav className="dock" aria-label="App">
+        <button aria-current={view !== "you" ? "page" : undefined} onClick={() => browse("all")}><Sprite name="pawn" size={26} />Games</button>
+        <button onClick={surprise} disabled={!!lit || !shown.length}><Sprite name="dice" size={26} className={lit ? "rolling" : ""} />Surprise me</button>
+        <button aria-current={view === "you" ? "page" : undefined} onClick={() => browse("you")}><Sprite name="trophy" size={26} />You</button>
+      </nav>
     </main>
   );
 }
