@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { blank, buttonsOf, PIPS, type DiceKind, type FieldProps, type Pt, type Relief, type Shape, type Token } from "./Field";
@@ -130,7 +130,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm
 
   const kit = first.dice && diceKit(first.dice.kind, trash), hands = new THREE.Group();
   let thrown = -1;
-  world.add(hands);
+  world.parent!.add(hands); // the dice stay in front of the players when the board turns
   const showDice = ({ kind, values, roll, spent = 0 }: NonNullable<FieldProps["dice"]>) => {
     hands.children.forEach((d, i) => d.scale.setScalar(die * (i < spent ? 0.6 : 1)));
     if (roll === thrown) return;
@@ -188,11 +188,13 @@ function build(host: HTMLDivElement, art: SVGSVGElement, first: FieldProps, calm
     });
     if (pulse) { if (p.tokens.some((t) => t.live)) pulse.play(); else pulse.pause(0); }
     if (p.dice) showDice(p.dice);
+    stage.turn(!!p.turned);
     const els = [...host.querySelectorAll<HTMLElement>(".spot")];
     stage.aimAt(buttonsOf(p).map((b, i) => ({ el: els[i], p: put(b.at), r: b.r })));
     opening = false;
     poke();
   };
+  stage.turn(!!first.turned);
   stage.open();
   show(first);
   return { show, end: stage.end };
@@ -209,7 +211,7 @@ export default function Field3D(p: FieldProps) {
     return () => { stage.current?.end(); stage.current = null; };
   }, [look, w, h, wells, relief]);
   return (
-    <div ref={host} className="tbl tbl3">
+    <div ref={host} className="tbl tbl3" style={{ "--ar": W / (p.dice ? H * 1.2 : H) } as CSSProperties}>
       <div hidden><svg ref={svg} viewBox={`${-B} ${-B} ${W} ${H}`}><BoardArt geo={geo} look={look} id={id} />{art}</svg></div>
       {buttonsOf(p).map((b) => <button key={b.id} type="button" className={`spot ${b.live ? "live" : ""}`} disabled={!b.live} onClick={b.pick} aria-label={b.label}>{b.text}</button>)}
     </div>

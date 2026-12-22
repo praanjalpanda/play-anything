@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
 import { games, playersText } from "@/lib/games";
+import { HISTORY } from "@/lib/history";
+import About from "@/components/About";
 import Sprite from "@/components/Sprite";
 import { boards, sceneOf } from "@/components/games";
 import { looks } from "@/components/table/casts";
@@ -26,20 +28,21 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const Board = boards[id];
   if (!game || (!Board && !looks[id])) notFound();
 
+  const head = (
+    <div className="game-head">
+      <Link href="/" className="btn small">◀ Back</Link>
+      <h1>{game.name}</h1>
+      <About name={game.name} place={game.place} rules={game.rules} history={HISTORY[id]} />
+      <small>{game.place && `${game.place} · `}{playersText(game)}</small>
+    </div>
+  );
+
   if (looks[id])
     return (
       <div className="game-screen table-page" style={{ "--table": LOOKS[looks[id]].table } as CSSProperties}>
-        <div className="game-head">
-          <Link href="/" className="btn small">◀ Back</Link>
-          <h1>{game.name}</h1>
-          <small>{game.place && `${game.place} · `}{playersText(game)}</small>
-        </div>
         <main className="felt">
+          {head}
           {Board ? <Board /> : <WorldGame id={id} />}
-          <aside className="rules">
-            <h2>How to play</h2>
-            <ol>{game.rules.map((r) => <li key={r}>{r}</li>)}</ol>
-          </aside>
         </main>
       </div>
     );
@@ -47,18 +50,10 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
   const scene = sceneOf(id, game.cat);
   return (
     <div className={`game-screen table-page scene scene-${scene}`} style={{ "--c": game.color, "--c2": game.color2 } as CSSProperties}>
-      <div className="game-head">
-        <Link href="/" className="btn small">◀ Back</Link>
-        <h1>{game.name}</h1>
-        <small>{playersText(game)}</small>
-      </div>
+      {head}
       <main className="stage">
         <div className="surface"><Board /></div>
-        <aside className="rules">
-          <h2>How to play</h2>
-          <ol>{game.rules.map((r) => <li key={r}>{r}</li>)}</ol>
-          {scene === "poster" && <Sprite name={game.icon} size={300} className="poster-icon" />}
-        </aside>
+        {scene === "poster" && <Sprite name={game.icon} size={300} className="poster-icon" />}
       </main>
     </div>
   );

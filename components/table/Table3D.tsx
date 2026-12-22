@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import * as THREE from "three";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import Figure, { MEN, type Cast } from "./Figure";
@@ -54,6 +54,8 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     return m;
   });
 
+  // Pieces with a front keep facing the players when the board turns. Shogi's point at the enemy, so they turn with it.
+  const fronted = (code: string) => cast.style === "xiangqi" || cast.style === "shield" || cast.style === "men" || !!(cast.as?.[code] ?? cast.as?.[code.slice(1)]);
   const make = (code: string) => {
     const s = +code[0], k = code.slice(1), g = new THREE.Group(), add = (geom: THREE.BufferGeometry, mat: THREE.Material, y = 0, scale = 1) => {
       const m = new THREE.Mesh(geom, mat);
@@ -78,6 +80,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     else if (cast.style === "shell") add(S.shell, body(s));
     else if (cast.style === "stone") { add(S.pebble, body(s)); if (k === "K") add(S.crown, goldLeaf(), 1.35); }
     else { add(S.chip, body(s)); if (k === "K") { add(S.chip, body(s), 0.47); add(S.crown, goldLeaf(), 1.4); } }
+    if (fronted(code)) g.rotation.y = -stage.facing();
     g.scale.setScalar(R);
     return g;
   };
@@ -112,6 +115,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
   let first = true, cheered = false;
   const show = (p: TableProps) => {
     const { b, last, sel = -1, win = [] } = p, to = cast.style === "tile" || crowded(p.to ?? [], p.from ?? []) ? [] : p.to ?? [], moved = last && last.from >= 0 ? pieces.get(last.from) : undefined;
+    stage.turn(!!p.turned, (y) => pieces.forEach((x) => { if (fronted(x.code)) x.mesh.rotation.y = -y; }));
     let hit = 0;
     if (moved && b[last!.to] && !b[last!.from] && b[last!.to][0] === moved.code[0]) {
       const prey = pieces.get(last!.to), dest = at(last!.to), far = moved.mesh.position.distanceTo(dest);
@@ -158,6 +162,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     poke();
   };
   stage.aimAt([...host.querySelectorAll<HTMLButtonElement>(".spot")].map((el, i) => ({ el, p: at(i), r: R * 1.15 })));
+  stage.turn(!!props.turned);
   stage.open();
   show(props);
 
@@ -179,7 +184,7 @@ export default function Table3D(props: TableProps & { codes: string[]; children?
   }, [geo, look, cast]);
 
   return (
-    <div ref={host} className="tbl tbl3">
+    <div ref={host} className="tbl tbl3" style={{ "--ar": W / H } as CSSProperties}>
       <div hidden>
         <svg ref={art} viewBox={`${-B} ${-B} ${W} ${H}`}><BoardArt geo={geo} look={look} id={id} r={props.r} /></svg>
         <div ref={faces}>{codes.map((c) => <svg key={c} data-code={c} viewBox="-10.4 -10.4 20.8 20.8"><Face code={c} look={look} cast={cast} /></svg>)}</div>

@@ -106,8 +106,9 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
   const onScreen = (p: THREE.Vector3) => world.localToWorld(p).project(camera);
   let spots: Spot[] = [], dist = span * 3, w = 1, h = 1;
   const aim = () => {
-    const a = 0.9 + eye.y * 0.1, b = eye.x * 0.16;
-    camera.position.set(Math.sin(b) * Math.cos(a) * dist, Math.sin(a) * dist, Math.cos(b) * Math.cos(a) * dist).add(look0);
+    // Step back while the board swings round, or its corners leave the frame
+    const a = 0.9 + eye.y * 0.1, b = eye.x * 0.16, d = dist * (1 + 0.2 * Math.abs(Math.sin(world.rotation.y)));
+    camera.position.set(Math.sin(b) * Math.cos(a) * d, Math.sin(a) * d, Math.cos(b) * Math.cos(a) * d).add(look0);
     camera.lookAt(look0);
     camera.updateMatrixWorld();
   };
@@ -128,14 +129,19 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    const keep = { ...eye }, swing = world.rotation.y;
+    eye.x = eye.y = world.rotation.y = 0;
     world.updateMatrixWorld();
-    const keep = { ...eye };
-    eye.x = eye.y = 0;
-    for (dist = span * 1.2; dist < span * 8; dist *= 1.03) {
+    // Closest distance at which the board fits, then slide the picture so equal space is left above and below
+    for (dist = span * 1.2; dist < span * 8; dist *= 1.02) {
       aim();
-      if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([x, z]) => { onScreen(v.set((x * W) / 2, z < 0 ? head : 0, (z * H) / 2 + (z > 0 ? apron : 0))); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95; })) break;
+      const [far, near] = [-1, 1].map((z) => onScreen(v.set(W / 2, z < 0 ? head : -thick, (z * H) / 2 + (z > 0 ? apron : 0))).clone());
+      if (Math.max(far.x, near.x) > 0.97 || far.y - near.y > 1.9) continue;
+      camera.projectionMatrix.elements[9] = (far.y + near.y) / 2;
+      break;
     }
     Object.assign(eye, keep);
+    world.rotation.y = swing;
     aim();
     place();
     poke();
@@ -157,7 +163,17 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
   if (!calm) host.addEventListener("pointermove", pan);
 
   const aimAt = (list: Spot[]) => { spots = list; place(); };
-  const open = () => { fit(); if (!calm && !tilt) gsap.from(world.rotation, { y: -0.5, duration: 0.9, ease: "power3.out", onUpdate: place, ...tw }); };
+  let opened = false, facing = 0;
+  const open = () => { opened = true; fit(); if (!calm && !tilt) gsap.from(world.rotation, { y: "-=0.5", duration: 0.9, ease: "power3.out", onUpdate: () => { aim(); place(); }, ...tw }); };
+  const turn = (far: boolean, each?: (y: number) => void) => {
+    const y = far ? Math.PI : 0, step = () => { aim(); place(); each?.(world.rotation.y); };
+    if (y === facing) return;
+    facing = y;
+    if (opened && !calm) return void gsap.to(world.rotation, { y, duration: 0.8, ease: "power2.inOut", overwrite: true, onUpdate: step, ...tw });
+    world.rotation.y = y;
+    step();
+    poke();
+  };
   const end = () => {
     dead = true;
     ro.disconnect();
@@ -168,5 +184,5 @@ export function openStage({ host, art, W, H, B, look, calm, head, upright, apron
     renderer.domElement.remove();
     spots.forEach((s) => s.el.removeAttribute("style"));
   };
-  return { world, thick, trash, paint, poke, gone, tw, aimAt, open, end };
+  return { world, thick, trash, paint, poke, gone, tw, aimAt, open, turn, facing: () => facing, end };
 }

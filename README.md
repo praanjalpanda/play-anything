@@ -86,6 +86,8 @@ For a two-player board game:
 
 For anything else, add a component in `components/games/`, map its id in `components/games/index.ts` and add its entry to `lib/games.ts`.
 
+Every game also needs a few lines in `lib/history.ts`. The ⓘ button on its page shows them with the rules.
+
 The pictures on the home page are renders of each board, saved as `public/boards/<id>.webp`.
 
 Built with Next.js, three.js and GSAP.

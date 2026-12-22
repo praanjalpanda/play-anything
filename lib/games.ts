@@ -32,7 +32,7 @@ const PLACE: Record<string, string> = {
   "pallanguzhi": "Tamil Nadu, India", "ludo": "England, 1896, from India", "pachisi": "India", "chaupar": "India",
   "chowka-bhara": "Karnataka, India", "senet": "Egypt, around 3100 BC", "royal-game-of-ur": "Mesopotamia, around 2600 BC", "checkers": "England and America",
   "chess": "India, then Europe", "go": "China, over 2,500 years ago", "alquerque": "Moorish Spain", "fanorona": "Madagascar",
-  "ugolki": "Russia", "halma": "United States, 1880s", "tablut": "Sápmi, Lapland", "backgammon": "Persia and the Middle East",
+  "ugolki": "Russia", "halma": "United States, 1880s", "tablut": "Sápmi, Lapland", "backgammon": "England, 1600s, from Persian and Roman games",
 };
 
 const game = (
@@ -180,7 +180,7 @@ export const games: GameInfo[] = [
     ["Move one square in any direction, or jump over any piece.", "Chain as many jumps as you can in one turn.", "First to move every piece into the opposite corner wins."]),
   game("tablut", "Tablut", [2, 2], "strategy", "Ancient", "crown", "sky", "Viking siege: save or trap the king.",
     ["Pieces move like rooks. Only the king may stop on the central throne.", "Sandwich an enemy between two of yours to capture it.", "Defenders win if the king reaches the edge. Attackers win by surrounding him."]),
-  game("backgammon", "Backgammon", [2, 2], "race", "Classic", "dice", "orange", "5,000 years of racing and hitting.",
+  game("backgammon", "Backgammon", [2, 2], "race", "Classic", "dice", "orange", "Race your checkers home and hit the stragglers.",
     ["Roll two dice and move checkers by each number. Doubles move four times.", "Land on a lone enemy checker to send it to the bar.", "Bring all 15 home, then bear them off to win."]),
   game("sea-battle", "Sea Battle", [2, 2], "strategy", "Classic", "outsider", "teal", "Hunt the hidden fleet.",
     ["Each player places five ships in secret.", "Take turns firing at the enemy grid.", "Sink every ship to win."]),

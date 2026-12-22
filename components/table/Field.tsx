@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { feedback, setSettings, sfx, useSave } from "@/lib/arcade";
+import { feedback, sfx, useSave } from "@/lib/arcade";
 import type { Geo } from "@/lib/table/core";
 import { inkOn } from "./Figure";
 import type { Look } from "./looks";
 import type { Well } from "./stage";
 import { BoardArt, boardBox } from "./Table";
+import { Views } from "./Views";
 
 export type Pt = [number, number];
 export type Shape = "pawn" | "disc" | "seed" | "peg";
@@ -17,7 +18,7 @@ export type Zone = { id: string; at: Pt; r: number; label: string; live?: boolea
 export type DiceKind = "d6" | "stick" | "cowrie" | "pyramid" | "long";
 export type Dice = { kind: DiceKind; values: number[]; roll: number; spent?: number };
 export type Relief = { snakes: { pts: Pt[]; color: string }[]; ladders: [Pt, Pt][] };
-export type FieldProps = { look: Look; w: number; h: number; art?: ReactNode; tokens: Token[]; zones?: Zone[]; dice?: Dice; wells?: Well[]; relief?: Relief };
+export type FieldProps = { look: Look; w: number; h: number; art?: ReactNode; tokens: Token[]; zones?: Zone[]; dice?: Dice; wells?: Well[]; relief?: Relief; turned?: boolean };
 
 export const SEATS = [["Red", "#dd4437"], ["Blue", "#2673cf"], ["Yellow", "#f0b22c"], ["Green", "#2c9a58"]] as const;
 export const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -67,19 +68,21 @@ function FlatToken({ t }: { t: Token }) {
 }
 
 function Flat(p: FieldProps) {
-  const { look, w, h, art, tokens, dice, wells, relief } = p, id = useId().replace(/:/g, ""), geo = blank(w, h), { B, W, H } = boardBox(geo), foot = dice ? 16 : 1.6;
+  const { look, w, h, art, tokens, dice, wells, relief, turned } = p, id = useId().replace(/:/g, ""), geo = blank(w, h), { B, W, H } = boardBox(geo), foot = dice ? 16 : 1.6;
   return (
     <div className="tbl" style={{ aspectRatio: `${W} / ${H + foot}`, "--ar": W / (H + foot), "--mark": look.mark } as CSSProperties}>
       <svg viewBox={`${-B} ${-B} ${W} ${H + foot}`} aria-hidden>
+        <g className={`turner ${turned ? "turned" : ""}`} style={{ transformOrigin: `${w / 2}px ${h / 2}px` }}>
         <BoardArt geo={geo} look={look} id={id} />
         {art}
         {wells?.map((o, i) => <ellipse key={i} cx={o.x} cy={o.y} rx={o.rx} ry={o.ry} fill={look.alt} stroke="#0006" strokeWidth={1.2} />)}
         {relief?.ladders.map(([a, b], i) => <FlatLadder key={i} a={a} b={b} />)}
         {relief?.snakes.map((s, i) => <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points={s.pts.join(" ")} stroke="#0006" strokeWidth={4.2} transform="translate(.5 .8)" /><polyline points={s.pts.join(" ")} stroke={s.color} strokeWidth={3.4} /><polyline points={s.pts.join(" ")} stroke="#fff6" strokeWidth={1.1} strokeDasharray="1.4 2.2" /><circle cx={s.pts[0][0]} cy={s.pts[0][1]} r={2.6} fill={s.color} /><g fill="#fff"><circle cx={s.pts[0][0] - 1} cy={s.pts[0][1] - 0.8} r={0.8} /><circle cx={s.pts[0][0] + 1} cy={s.pts[0][1] - 0.8} r={0.8} /></g></g>)}
         {tokens.map((t) => <FlatToken key={t.id} t={t} />)}
+        </g>
         {dice && <g transform={`translate(${w / 2} ${h + B + 9})`}>{dice.values.map((v, i) => <FlatDie key={i} kind={dice.kind} v={v} x={(i - (dice.values.length - 1) / 2) * 13} />)}</g>}
       </svg>
-      {buttonsOf(p).map((b) => (
+      {buttonsOf(p).map((b) => (turned ? { ...b, at: [w - b.at[0], h - b.at[1]] } : b)).map((b) => (
         <button key={b.id} type="button" className={`spot ${b.live ? "live" : ""}`} disabled={!b.live} onClick={b.pick} aria-label={b.label}
           style={{ left: `${((b.at[0] + B) / W) * 100}%`, top: `${((b.at[1] + B) / (H + foot)) * 100}%`, width: `${((b.r * 2) / W) * 100}%`, height: `${((b.r * 2) / (H + foot)) * 100}%` }}>{b.text}</button>
       ))}
@@ -97,8 +100,7 @@ export default function Field(p: FieldProps) {
 }
 
 type Row = { name: string; color: string; info?: ReactNode; on?: boolean; won?: boolean; say?: string };
-export function Roster({ rows, note, over, children }: { rows: Row[]; note?: ReactNode; over?: boolean; children?: ReactNode }) {
-  const { flat } = useSave();
+export function Roster({ rows, note, over, turns, children }: { rows: Row[]; note?: ReactNode; over?: boolean; turns?: boolean; children?: ReactNode }) {
   return (
     <div className="seats">
       {rows.map((r) => (
@@ -110,7 +112,7 @@ export function Roster({ rows, note, over, children }: { rows: Row[]; note?: Rea
       ))}
       <p className={`call ${over ? "over" : ""}`} role="status">{note}</p>
       {children}
-      <div className="row"><button onClick={() => setSettings({ flat: !flat })}>{flat ? "3D table" : "Flat view"}</button></div>
+      <Views turns={turns} />
     </div>
   );
 }

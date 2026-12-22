@@ -4,6 +4,7 @@ import { useState } from "react";
 import { feedback, finish, sfx } from "@/lib/arcade";
 import Field, { Roster, useThrow, type Pt, type Token, type Zone } from "@/components/table/Field";
 import { LOOKS } from "@/components/table/looks";
+import { useTurned } from "@/components/table/Views";
 
 // White runs 23 → 0, Black runs 0 → 23. A checker further down the list sits higher on its pile.
 const BAR = -1, OFF = 99;
@@ -67,6 +68,7 @@ export default function Backgammon() {
     setS({ ...q, dice: [], turn: me ? 0 : 1, note: left.length ? `${q.note} No moves left.`.trim() : q.note });
   };
 
+  const turned = useTurned((s.winner >= 0 ? s.winner : s.turn) === 1);
   const look = LOOKS.tabla, colors = [look.a, look.b];
   const tokens = s.men.map((m): Token => {
     const stack = pile(s, m.side, m.at), k = stack.indexOf(m), [at, y] = spot(m.side, m.at, k, stack.length), top = m.side === s.turn && k === stack.length - 1;
@@ -79,8 +81,8 @@ export default function Backgammon() {
   });
   return (
     <>
-      <Field look={look} w={W} h={H} art={ART} tokens={tokens} zones={zones} dice={{ ...dice, spent: rolling || !s.dice.length ? 0 : dice.values.length - s.dice.length }} />
-      <Roster over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
+      <Field turned={turned} look={look} w={W} h={H} art={ART} tokens={tokens} zones={zones} dice={{ ...dice, spent: rolling || !s.dice.length ? 0 : dice.values.length - s.dice.length }} />
+      <Roster turns over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
         rows={[1, 0].map((p) => ({ name: NAMES[p], color: colors[p], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: s.dice.length ? `Moves left: ${s.dice.join(", ")}` : "Your roll", info: `${pile(s, p, OFF).length} of 15 off${pile(s, p, BAR).length ? ` · ${pile(s, p, BAR).length} on the bar` : ""}` }))}>
         <div className="row">
           <button className="primary xl" onClick={roll} disabled={rolling || !!s.dice.length || s.winner >= 0}>Roll</button>

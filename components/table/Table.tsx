@@ -43,7 +43,7 @@ function Frame({ w, h, look, id }: { w: number; h: number; look: Look; id: strin
 
 export type TableProps = {
   geo: Geo; look: Look; cast: Cast; b: string[]; r?: number;
-  sel?: number; to?: number[]; from?: number[]; dead?: number[]; last?: { from: number; to: number }; ply?: number; win?: number[];
+  sel?: number; to?: number[]; from?: number[]; dead?: number[]; last?: { from: number; to: number }; ply?: number; win?: number[]; turned?: boolean;
   onPick?: (i: number) => void; name?: (i: number) => string; children?: ReactNode;
 };
 
@@ -66,12 +66,13 @@ export function BoardArt({ geo, look, id, r = geo.r }: { geo: Geo; look: Look; i
 }
 
 // The drawing is one SVG. Real buttons sit on top of it, so keyboard, gamepad and screen readers all work the same way.
-export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = [], from = [], dead = [], last, ply = 0, win = [], onPick, name, children }: TableProps) {
+export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = [], from = [], dead = [], last, ply = 0, win = [], turned, onPick, name, children }: TableProps) {
   const id = useId().replace(/:/g, ""), B = frameOf(geo), W = geo.w + 2 * B, H = geo.h + 2 * B + 1.6;
   const hit = Math.min(r * 2.35, 14);
   return (
     <div className="tbl" style={{ aspectRatio: `${W} / ${H}`, "--ar": W / H, "--mark": look.mark } as CSSProperties}>
       <svg viewBox={`${-B} ${-B} ${W} ${H}`} aria-hidden>
+        <g className={`turner ${turned ? "turned" : ""}`} style={{ transformOrigin: `${geo.w / 2}px ${geo.h / 2}px` }}>
         <BoardArt geo={geo} look={look} id={id} r={r} />
         {children}
         {last && [last.from, last.to].map((i, k) => i >= 0 && <circle key={k} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 1.16} fill={look.mark} fillOpacity={0.4} />)}
@@ -83,7 +84,7 @@ export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = []
               <g className={slid ? "slide" : last?.to === i ? "drop-in" : undefined} style={slid ? ({ "--dx": `${geo.pts[last.from][0] - x}px`, "--dy": `${geo.pts[last.from][1] - y}px` } as CSSProperties) : undefined}>
                 {sel === i && <circle r={r * 1.22} fill="none" stroke={look.mark} strokeWidth={1.1} className="ring" />}
                 {win.includes(i) && <circle r={r * 1.22} fill="none" stroke="#ffd23f" strokeWidth={1.4} />}
-                <Figure side={side} kind={c.slice(1)} color={side === 1 ? look.a : side === 2 ? look.b : look.edge} r={r} cast={cast} />
+                <g className={`turner ${turned && cast.style !== "shogi" ? "turned" : ""}`}><Figure side={side} kind={c.slice(1)} color={side === 1 ? look.a : side === 2 ? look.b : look.edge} r={r} cast={cast} /></g>
               </g>
             </g>
           );
@@ -91,8 +92,9 @@ export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = []
         {!crowded(to, from) && to.map((i) => b[i]
           ? <circle key={i} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 1.2} fill="none" stroke="#e23b2e" strokeWidth={1.2} strokeDasharray="2.2 1.4" />
           : <circle key={i} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 0.36} fill={look.mark} stroke="#0009" strokeWidth={0.5} className="target" />)}
+        </g>
       </svg>
-      {onPick && geo.pts.map(([x, y], i) => (
+      {onPick && geo.pts.map(([x, y]) => (turned ? [geo.w - x, geo.h - y] : [x, y])).map(([x, y], i) => (
         <button key={i} type="button" className={`spot ${from.includes(i) || to.includes(i) ? "live" : ""}`} onClick={() => onPick(i)} aria-label={name?.(i) ?? `Point ${i + 1}`}
           style={{ left: `${((x + B) / W) * 100}%`, top: `${((y + B) / H) * 100}%`, width: `${(hit / W) * 100}%`, height: `${(hit / H) * 100}%` }} />
       ))}

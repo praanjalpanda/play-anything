@@ -4,7 +4,7 @@ import type { SpriteName } from "@/lib/sprites";
 
 export type Save = {
   xp: number; wins: number; played: Record<string, number>; badges: string[];
-  muted: boolean; shake: number | null; reduceFlash: boolean; flat: boolean;
+  muted: boolean; shake: number | null; reduceFlash: boolean; flat: boolean; spin: boolean;
 };
 export type Tier = "small" | "medium" | "large";
 type Fx =
@@ -14,7 +14,7 @@ type Fx =
 type Badge = { id: string; icon: SpriteName; name: string; hint: string; test: (s: Save) => boolean };
 
 const KEY = "play-anything:save";
-const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false, shake: null, reduceFlash: false, flat: false };
+const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false, shake: null, reduceFlash: false, flat: false, spin: false };
 let save = fresh;
 let loaded = false;
 const saveSubs = new Set<() => void>();
@@ -67,7 +67,7 @@ const fx = (e: Fx) => fxSubs.forEach((f) => f(e));
 const toast = (icon: SpriteName, text: string) => fx({ kind: "toast", icon, text });
 
 export const toggleMute = () => write({ ...read(), muted: !read().muted });
-export const setSettings = (patch: Partial<Pick<Save, "shake" | "reduceFlash" | "flat">>) => write({ ...read(), ...patch });
+export const setSettings = (patch: Partial<Pick<Save, "shake" | "reduceFlash" | "flat" | "spin">>) => write({ ...read(), ...patch });
 export const settings = () => read();
 // null = follow the OS reduced-motion setting until the player picks a value
 export const shakeStrength = (s: Save) =>

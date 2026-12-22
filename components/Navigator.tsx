@@ -54,7 +54,7 @@ export default function Navigator() {
     let timer = 0;
     const land = () => {
       // Next keeps visited routes mounted but hidden, so skip controls that aren't rendered.
-      const target = [...document.querySelectorAll<HTMLElement>("main button:not([disabled]), main a[href]")].find((el) => el.getClientRects().length > 0);
+      const target = [...document.querySelectorAll<HTMLElement>("main button:not([disabled], .game-head *), main a[href]:not(.game-head *)")].find((el) => el.getClientRects().length > 0);
       if (target) target.focus({ preventScroll: true });
       else if (++tries < 40) timer = window.setTimeout(land, 50);
     };

@@ -1,0 +1,24 @@
+import { useEffect, useState } from "react";
+import { setSettings, useSave } from "@/lib/arcade";
+
+export function Views({ turns }: { turns?: boolean }) {
+  const { flat, spin } = useSave();
+  return (
+    <div className="views" role="group" aria-label="View">
+      <button aria-pressed={flat} aria-label="2D, seen from above" onClick={() => setSettings({ flat: true })}>2D</button>
+      <button aria-pressed={!flat} onClick={() => setSettings({ flat: false })}>3D</button>
+      {turns && <button aria-pressed={spin} onClick={() => setSettings({ spin: !spin })} title="Turn the board to face whoever's move it is">⟲ Turn board</button>}
+    </div>
+  );
+}
+
+// True while the far side's player should be looking at the board from their end. Waits for the move to finish first.
+export function useTurned(far: boolean, wait = 500) {
+  const { flat, spin } = useSave(), want = spin && far, pause = flat ? 450 : wait;
+  const [turned, setTurned] = useState(want);
+  useEffect(() => {
+    const t = setTimeout(() => setTurned(want), pause);
+    return () => clearTimeout(t);
+  }, [want, pause]);
+  return turned;
+}

@@ -2,13 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { feedback, finish, setSettings, sfx, useSave } from "@/lib/arcade";
+import { feedback, finish, sfx, useSave } from "@/lib/arcade";
 import { kind, own, type Move, type Pos } from "@/lib/table/core";
 import type { Table as Def } from "@/lib/table/jumpers";
 import Figure, { HANZI, KANJI, type Cast } from "./Figure";
 import { LOOKS, type LookName } from "./looks";
 import Seats from "./Seats";
 import Table from "./Table";
+import { Views, useTurned } from "./Views";
 
 const Table3D = dynamic(() => import("./Table3D"), { ssr: false, loading: () => <div className="tbl tbl3" /> });
 
@@ -69,8 +70,11 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
   const movers = p.chain >= 0 ? [] : [...new Set(all.map((m) => m.from))].filter((i) => i >= 0);
   const lead = ([1, 2] as const).map((s) => kind(p.b.find((c) => own(c) === s && ["K", ""].includes(kind(c))) ?? p.b.find((c) => own(c) === s) ?? (s === 2 && cast.as?.G ? "2G" : s === 2 && cast.as?.C && !p.b.some(Boolean) ? "2C" : s === 1 && cast.as?.V ? "1V" : ""))) as [string, string];
 
+  // Offered once both sides have pieces on the board. Chomp's rules speak of above and right, so it stays put.
+  const turns = id !== "chomp" && !def.solo && !geo.upright && [1, 2].every((s) => rules.start().b.some((c) => own(c) === s)), turned = useTurned(turns && (p.win === 1 || p.win === 2 ? p.win : me) === 2);
+
   const view = {
-    geo, look, cast, b: p.b, dead: p.dead, last: p.last, ply: p.ply, sel: typeof hold === "number" ? hold : -1, from: movers,
+    geo, turned, look, cast, b: p.b, dead: p.dead, last: p.last, ply: p.ply, sel: typeof hold === "number" ? hold : -1, from: movers,
     to: p.win ? [] : [...new Set(live.map((m) => m.to))], win: p.win === 1 || p.win === 2 ? p.b.flatMap((c, i) => (own(c) === p.win ? [i] : [])) : [],
     onPick: p.win ? undefined : click, name: (i: number) => `${p.b[i] ? `${sides[own(p.b[i]) - 1]} ${word(p.b[i])}` : "Empty"}, point ${i + 1}`,
   };
@@ -84,8 +88,8 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
         <div className="row">
           {rules.canStop?.(p) && <button className="primary" onClick={() => settle(rules.stop!(p))}>{rules.stopWord ?? "Stop here"}</button>}
           <button onClick={() => settle(rules.start())}>↻ New game</button>
-          <button onClick={() => setSettings({ flat: !flat })}>{flat ? "3D table" : "Flat view"}</button>
         </div>
+        <Views turns={turns} />
       </Seats>
       {(cast.style === "xiangqi" || cast.style === "shogi") && (
         <details className="guide"><summary>What each piece is</summary>
