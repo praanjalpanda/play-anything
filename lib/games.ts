@@ -1,4 +1,5 @@
 import type { SpriteName } from "@/lib/sprites";
+import { worldGames } from "@/lib/world";
 
 export type Category = "strategy" | "race" | "cards" | "party" | "words";
 
@@ -14,6 +15,7 @@ export type GameInfo = {
   color2: string;
   blurb: string;
   rules: string[];
+  place?: string;
 };
 
 const PAL = {
@@ -179,6 +181,7 @@ export const games: GameInfo[] = [
     ["The first player writes a phrase.", "The next draws it, the next guesses the drawing, and so on.", "Reveal the whole chain at the end."]),
   game("spoons", "Spoons", [3, 6], "cards", "Frantic", "cards", "lime", "Collect four of a kind, then grab a spoon.",
     ["Keep four cards, pass one to the next player.", "Four of a kind? Grab a spoon. Then everyone races for the rest.", "No spoon earns a letter. Spell SPOON and you're out."]),
+  ...worldGames,
 ];
 
 export const playersLabel = (g: GameInfo) => (g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`);

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { LookName } from "@/components/table/looks";
 import TicTacToe from "./TicTacToe";
 import FourInARow from "./FourInARow";
 import DotsAndBoxes from "./DotsAndBoxes";
@@ -25,6 +26,7 @@ import Go from "./go";
 import Backgammon from "./backgammon";
 import SeaBattle from "./sea-battle";
 import { SketchIt, SketchTelephone, Sprouts } from "./sketch";
+import { CASTS } from "@/components/table/casts";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -103,3 +105,6 @@ export const boards: Record<string, ComponentType> = {
   "sketch-telephone": SketchTelephone,
   spoons: Spoons,
 };
+
+// games drawn on a real table; the rest keep the plain layout
+export const looks: Record<string, LookName> = Object.fromEntries(CASTS.map(([id, look]) => [id, look]));

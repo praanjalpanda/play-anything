@@ -523,3 +523,58 @@ g[role="button"]:hover .sim-edge.s0 { stroke: #ffffff66; }
 .sprout-spot { fill: var(--pink); }
 .sprout-spot.dead { fill: #9aa0b0; }
 .sq-board .disc.p2, .bg-board .disc.p2 { background: radial-gradient(circle at 35% 30%, #a5f3fc, #0891b2); }
+
+.table-page { min-height: 100vh; background: var(--table); }
+.table-page .game-head { max-width: none; padding: 18px max(24px, 3vw) 0; gap: 18px; }
+.table-page .game-head h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 3.6vw, 3.4rem); line-height: .9; letter-spacing: 0; text-shadow: none; }
+.table-page .game-head small { color: #fffc; font-size: 1rem; }
+.table-page main { max-width: none; padding: 18px max(24px, 3vw) 40px; }
+.table-page + .site-footer, .site-footer { position: relative; }
+.felt { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 40px; align-items: start; grid-auto-rows: min-content; }
+.felt > * { grid-column: 2; }
+.felt > .tbl { grid-column: 1; grid-row: 1 / span 12; justify-self: center; }
+.tbl { position: relative; width: min(100%, calc((100vh - 200px) * var(--ar)), 1100px); min-width: min(100%, 300px); }
+.tbl svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tbl .glyph { font-family: "Noto Serif CJK SC", "Noto Serif JP", "Yu Mincho", "SimSun", "Songti SC", serif; }
+.spot { position: absolute; min-height: 0; padding: 0; border-radius: 50%; background: transparent; box-shadow: none; transform: translate(-50%, -50%); cursor: default; }
+.spot:hover, .spot:active { filter: none; transform: translate(-50%, -50%); box-shadow: none; }
+.spot.live { cursor: pointer; }
+.spot.live:hover { box-shadow: inset 0 0 0 3px var(--mark); }
+.spot:focus-visible { outline: 3px solid #fff; outline-offset: -2px; }
+.slide { animation: slide .26s cubic-bezier(.3, .8, .3, 1); }
+@keyframes slide { from { transform: translate(var(--dx), var(--dy)); } }
+.drop-in { animation: drop-in .22s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes drop-in { from { transform: scale(1.7); opacity: 0; } }
+.target { animation: breathe 1.2s ease-in-out infinite alternate; }
+@keyframes breathe { from { fill-opacity: .55; } }
+
+.seats { display: grid; gap: 10px; color: #fff; }
+.seat { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 12px; padding: 10px 14px; border-radius: 6px; background: #0004; }
+.seat b { font-family: var(--display); font-weight: 700; font-size: 1.45rem; line-height: 1; }
+.seat span { font-weight: 700; font-size: .95rem; }
+.seat small { grid-column: 2 / -1; font-size: .92rem; color: #fffc; }
+.seat.on { background: #fff; color: #17131a; }
+.seat.on small { color: #4b4550; }
+.seat.won { background: var(--gold); color: #17131a; }
+.seat.won small { color: #4a3508; }
+.call { min-height: 1.5em; margin: 4px 0 0; font-weight: 700; line-height: 1.4; }
+.call.over { font-family: var(--display); font-size: 1.7rem; font-weight: 700; line-height: 1.05; }
+.seats .row { justify-content: flex-start; margin: 6px 0; }
+.tray { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tray button { min-height: 40px; padding: 4px 6px; gap: 2px; border-radius: 6px; background: #0003; color: inherit; box-shadow: none; opacity: 1; }
+.tray button[aria-pressed="true"] { background: var(--gold); }
+.felt .rules, .guide { position: static; margin-top: 18px; padding: 18px 0 0; border: 0; border-top: 2px solid #fff3; border-radius: 0; background: none; color: #fff; }
+.felt .rules ol { color: #fffd; line-height: 1.5; padding-left: 20px; }
+.felt .rules li + li { margin-top: 6px; }
+.felt .rules .muted { color: #fffb; }
+.guide summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.guide ul { list-style: none; margin: 0; padding: 0; columns: 2; line-height: 1.8; }
+@media (max-width: 980px) {
+  .felt { grid-template-columns: minmax(0, 1fr); }
+  .felt > *, .felt > .tbl { grid-column: 1; grid-row: auto; }
+  .tbl { margin-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .slide, .drop-in, .target { animation: none; } }
+.tbl3 { width: 100%; height: calc(100vh - 170px); min-height: 420px; aspect-ratio: auto; }
+.tbl3 .gl { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 980px) { .tbl3 { height: 74vh; min-height: 340px; } }
