@@ -108,7 +108,7 @@ export const RACES: Record<string, Race> = {
   },
   senet: {
     id: "senet", size: [3, 10], players: [2], pieces: 5, paths: () => [SENET, SENET],
-    safe: [[1, 4], [2, 5], [2, 7], [2, 8]],
+    safe: [[1, 5], [2, 5], [2, 7], [2, 8]],
     roll: () => {
       const up = coins(4);
       const v = up === 0 ? 5 : up;
@@ -204,7 +204,9 @@ function RaceGame({ cfg }: { cfg: Race }) {
         capturedNow = true;
       }
       if (cfg.water && to === cfg.water[0]) {
-        pos[p][k] = cfg.water[1];
+        let back = cfg.water[1];
+        while (pos.some((pp) => pp.includes(back))) back--;
+        pos[p][k] = back;
         note = "Into the waters! Back to the House of Rebirth.";
       }
     }
@@ -247,7 +249,7 @@ function RaceGame({ cfg }: { cfg: Race }) {
       {s.note && <p className="muted" style={{ textAlign: "center" }}>{s.note}</p>}
       <div className="row">
         <button className="primary xl" onClick={doRoll} disabled={!!s.roll || s.winner >= 0}>Roll ▶</button>
-        <button onClick={() => setCount(cfg.players.length === 1 ? cfg.players[0] : 0)}>New game</button>
+        <button onClick={() => setS(null)}>New game</button>
       </div>
       <div className="race-board" style={{ gridTemplateColumns: `repeat(${C}, 1fr)`, gridTemplateRows: `repeat(${R}, 1fr)`, aspectRatio: `${C} / ${R}` }}>
         {cfg.blocks?.filter((b) => seats.includes(b.p)).map((b, i) => (

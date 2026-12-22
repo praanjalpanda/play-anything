@@ -481,7 +481,8 @@ g[role="button"]:hover .sim-edge.s0 { stroke: #ffffff66; }
 .trick { display: flex; gap: 12px; justify-content: center; min-height: 110px; align-items: flex-end; }
 .trick > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .melds { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.meld { display: flex; gap: 0; padding: 6px; min-height: 0; background: #ffffff0f; }
+.meld { display: flex; align-items: center; gap: 0; padding: 6px; border-radius: 12px; background: #ffffff0f; }
+.meld > button:last-child { margin-left: 10px; }
 .meld .pcard { width: 44px; height: 62px; font-size: .85rem; margin-left: -10px; }
 .meld .pcard:first-child { margin-left: 0; }
 .bj-seat { padding: 8px; border-radius: 14px; margin: 8px 0; }

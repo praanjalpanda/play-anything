@@ -61,7 +61,9 @@ export function TeenPatti() {
         <div className="box" style={{ textAlign: "center" }}>
           <p className="prompt">{s.result}</p>
           {s.hands.map((h, p) => !s.folded[p] && <div key={p} className="row"><span className="kicker">P{p + 1}</span>{h.map((c, i) => <CardView key={i} c={c} />)}</div>)}
-          <div className="row"><button className="primary xl" onClick={() => setS(hand(s.chips))}>Next hand ▶</button></div>
+          <div className="row">{s.chips.filter((c) => c > 0).length === 1
+              ? <><p className="huge">PLAYER {s.chips.findIndex((c) => c > 0) + 1} WINS THE TABLE!</p><button className="primary xl" onClick={() => setS(null)}>New game</button></>
+              : <button className="primary xl" onClick={() => setS(hand(s.chips))}>Next hand ▶</button>}</div>
         </div>
       </>
     );
@@ -152,7 +154,9 @@ export function Holdem() {
           <>
             <p className="prompt">{s.result}</p>
             {s.holes.map((h, p) => !s.folded[p] && <div key={p} className="row"><span className="kicker">P{p + 1}</span>{h.map((c, i) => <CardView key={i} c={c} />)}</div>)}
-            <div className="row"><button className="primary xl" onClick={() => setS(hand(s.chips, (s.dealer + 1) % n))}>Next hand ▶</button></div>
+            <div className="row">{s.chips.filter((c) => c > 0).length === 1
+              ? <><p className="huge">PLAYER {s.chips.findIndex((c) => c > 0) + 1} WINS THE TABLE!</p><button className="primary xl" onClick={() => setS(null)}>New game</button></>
+              : <button className="primary xl" onClick={() => setS(hand(s.chips, (s.dealer + 1) % n))}>Next hand ▶</button>}</div>
           </>
         ) : (
           <Gate key={s.act} who={`Player ${s.turn + 1}`}>
@@ -232,7 +236,7 @@ export function Rummy() {
       <div className="teams">{s.hands.map((h, p) => <div key={p} className={`team ${s.winner < 0 && s.turn === p ? "on" : ""}`}>P{p + 1}<b>{h.length}</b></div>)}</div>
       <div className="box" style={{ textAlign: "center" }}>
         <div className="row"><CardView back label={`Stock, ${s.stock.length} cards`} /> {s.discard.length > 0 && <CardView c={s.discard.at(-1)} />}</div>
-        {s.melds.length > 0 && <div className="melds">{s.melds.map((m, k) => <button key={k} className="meld" onClick={() => layOff(k)} aria-label="Lay off onto this meld">{m.map((c, i) => <CardView key={i} c={c} />)}</button>)}</div>}
+        {s.melds.length > 0 && <div className="melds">{s.melds.map((m, k) => <div key={k} className="meld">{m.map((c, i) => <CardView key={i} c={c} />)}<button onClick={() => layOff(k)} disabled={!s.drew || !s.picked.length || s.winner >= 0}>Lay off here</button></div>)}</div>}
         {s.note && <p className="muted">{s.note}</p>}
         {s.winner >= 0 ? <div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div> : (
           <Gate key={s.act} who={`Player ${s.turn + 1}`}>
@@ -242,7 +246,7 @@ export function Rummy() {
             ) : (
               <div className="row">
                 <button onClick={meld} disabled={s.picked.length < 3}>Meld selected</button>
-                <span className="muted">Select cards, then tap a meld to lay off.</span>
+                <span className="muted">Select cards to meld, lay off or discard.</span>
                 <button className="primary" onClick={discard} disabled={s.picked.length !== 1}>Discard selected</button>
               </div>
             )}

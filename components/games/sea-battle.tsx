@@ -18,7 +18,7 @@ function fleet(): number[] {
   return grid;
 }
 
-export default function Battleship() {
+export default function SeaBattle() {
   const fresh = () => ({ fleets: [fleet(), fleet()], shots: [new Set<number>(), new Set<number>()], turn: 0, ready: [false, false], act: 0, last: "", winner: -1 });
   const [g, setG] = useState(fresh);
   const enemy = 1 - g.turn;
@@ -29,7 +29,7 @@ export default function Battleship() {
     const shots = g.shots.map((s, p) => (p === g.turn ? new Set([...s, k]) : s));
     const hit = g.fleets[enemy][k] >= 0;
     const allSunk = g.fleets[enemy].every((v, i) => v < 0 || shots[g.turn].has(i));
-    if (allSunk) { finish("battleship", "win"); return setG({ ...g, shots, winner: g.turn }); }
+    if (allSunk) { finish("sea-battle", "win"); return setG({ ...g, shots, winner: g.turn }); }
     const id = g.fleets[enemy][k];
     const sank = hit && g.fleets[enemy].every((v, i) => v !== id || shots[g.turn].has(i));
     feedback(hit ? "medium" : "small", hit ? sfx.down : sfx.tick, sank ? "SUNK!" : hit ? "HIT!" : undefined);

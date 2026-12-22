@@ -49,12 +49,12 @@ export function Sketch({ onDone }: { onDone?: (url: string) => void }) {
 
 const PICTURE_WORDS = ["house", "rocket", "cat", "bicycle", "pizza", "tree", "umbrella", "fish", "guitar", "volcano", "robot", "snowman", "castle", "car", "dragon", "phone", "glasses", "cake", "sun", "spider", "train", "mountain", "ghost", "crown", "kite", "camera", "butterfly", "lighthouse", "tent", "elephant"].map((word) => ({ word }));
 
-export function Pictionary() {
-  return <TimedTeams gameId="pictionary" deck={PICTURE_WORDS} secret stage={(k) => <Sketch key={k} />}
+export function SketchIt() {
+  return <TimedTeams gameId="sketch-it" deck={PICTURE_WORDS} secret stage={(k) => <Sketch key={`sketch-${k}`} />}
     intro="The drawer holds Peek to see the word, then draws it. No letters or numbers. Teammates shout guesses." />;
 }
 
-export function TelephonePictionary() {
+export function SketchTelephone() {
   const [players, setPlayers] = useState(0);
   const [chain, setChain] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -70,7 +70,7 @@ export function TelephonePictionary() {
     const next = [...chain, v];
     setChain(next);
     setDraft("");
-    if (next.length >= players) finish("telephone-pictionary", "done");
+    if (next.length >= players) finish("sketch-telephone", "done");
     else feedback("small", sfx.flip);
   };
 
@@ -108,6 +108,8 @@ const segX = (a: Pt, b: Pt, c: Pt, d: Pt) => {
   const o = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
   return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
 };
+// segments that share a spot touch there without crossing
+const crosses = (a: Pt, b: Pt, c: Pt, d: Pt) => a !== c && a !== d && b !== c && b !== d && segX(a, b, c, d);
 const near = (a: Pt, b: Pt, r: number) => Math.hypot(a[0] - b[0], a[1] - b[1]) < r;
 
 export function Sprouts() {
@@ -136,16 +138,22 @@ export function Sprouts() {
     const bad = (note: string) => setG({ ...g, note });
     if (a < 0 || b < 0) return bad("Start and end on a spot.");
     if (a === b ? g.spots[a].deg > 1 : g.spots[a].deg > 2 || g.spots[b].deg > 2) return bad("A spot can only have three lines.");
-    const inner = pts.slice(2, -2);
-    if (inner.some((p) => g.spots.some((s) => near(s.p, p, 2.5)))) return bad("Lines can't pass through a spot.");
-    for (let i = 1; i < pts.length - 2; i++) {
-      for (const c of g.curves) for (let j = 0; j < c.length - 1; j++) if (segX(pts[i], pts[i + 1], c[j], c[j + 1])) return bad("Lines can't cross.");
-      for (let j = i + 2; j < pts.length - 2; j++) if (segX(pts[i], pts[i + 1], pts[j], pts[j + 1])) return bad("A line can't cross itself.");
+    // slow drags leave many points on top of the end spots, so drop those and join to the spot centres
+    let from = 1, to = pts.length;
+    while (from < to && near(pts[from], g.spots[a].p, 2.5)) from++;
+    while (to > from && near(pts[to - 1], g.spots[b].p, 2.5)) to--;
+    const mid = pts.slice(from, to);
+    if (!mid.length) return bad("Draw a longer line.");
+    if (mid.some((p) => g.spots.some((s) => near(s.p, p, 2.5)))) return bad("Lines can't pass through a spot.");
+    const line = [g.spots[a].p, ...mid, g.spots[b].p];
+    for (let i = 0; i < line.length - 1; i++) {
+      for (const c of g.curves) for (let j = 0; j < c.length - 1; j++) if (crosses(line[i], line[i + 1], c[j], c[j + 1])) return bad("Lines can't cross.");
+      for (let j = i + 2; j < line.length - 1; j++) if (crosses(line[i], line[i + 1], line[j], line[j + 1])) return bad("A line can't cross itself.");
     }
     const spots = g.spots.map((s, k) => ({ ...s, deg: s.deg + (k === a ? 1 : 0) + (k === b ? 1 : 0) }));
-    spots.push({ p: pts[Math.floor(pts.length / 2)], deg: 2 });
+    spots.push({ p: line[Math.floor(line.length / 2)], deg: 2 });
     feedback("small", sfx.place);
-    setG({ ...g, spots, curves: [...g.curves, pts], turn: 3 - g.turn, note: "" });
+    setG({ ...g, spots, curves: [...g.curves, line], turn: 3 - g.turn, note: "" });
   };
   const name = (p: number) => (p === 1 ? <span className="pk">PINK</span> : <span className="cy">CYAN</span>);
 

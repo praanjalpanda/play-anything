@@ -23,8 +23,8 @@ import { Alquerque, Fanorona } from "./lines";
 import Chess from "./chess";
 import Go from "./go";
 import Backgammon from "./backgammon";
-import Battleship from "./battleship";
-import { Pictionary, Sprouts, TelephonePictionary } from "./sketch";
+import SeaBattle from "./sea-battle";
+import { SketchIt, SketchTelephone, Sprouts } from "./sketch";
 
 export const boards: Record<string, ComponentType> = {
   "tic-tac-toe": TicTacToe,
@@ -97,9 +97,9 @@ export const boards: Record<string, ComponentType> = {
   halma: Halma,
   tablut: Tablut,
   backgammon: Backgammon,
-  battleship: Battleship,
+  "sea-battle": SeaBattle,
   sprouts: Sprouts,
-  pictionary: Pictionary,
-  "telephone-pictionary": TelephonePictionary,
+  "sketch-it": SketchIt,
+  "sketch-telephone": SketchTelephone,
   spoons: Spoons,
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Gate, type Card } from "@/components/kit/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
@@ -18,6 +18,8 @@ type Cfg = {
 const ace = (c: Card) => (c.r === 1 ? 14 : c.r);
 const team = (p: number) => p % 2;
 
+const never = () => () => {};
+
 function TrickGame({ cfg }: { cfg: Cfg }) {
   const fresh = (scores = [0, 0, 0, 0]): St => {
     const d = cfg.makeDeck();
@@ -28,6 +30,8 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
     return { hands, trick: [], leader, turn: cfg.bid ? 0 : leader, taken: [[], [], [], []], tricks: [0, 0, 0, 0], scores, broken: false, bids: [-1, -1, -1, -1], trump: cfg.trump ?? -1, phase: cfg.bid ? "bid" : "play", act: 0, log: "", reserve };
   };
   const [s, setS] = useState<St>(fresh);
+  // Hearts shows who holds the 2♣, and that random deal can't match the prerendered page
+  const inBrowser = useSyncExternalStore(never, () => true, () => false);
   const hand = s.hands[s.turn];
   const led = s.trick[0]?.c.s;
   const legal = (c: Card) => {
@@ -60,7 +64,7 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
       const scores = st.scores.map((v, k) => v + delta[k]);
       const done = cfg.single || scores.some((v) => (cfg.lowWins ? v >= cfg.target : Math.abs(v) >= cfg.target));
       if (done) finish(cfg.id, "win");
-      return setS({ ...st, scores, phase: "end", log: `${st.log}. Round over: ${delta.map((d, k) => `P${k + 1} ${d >= 0 ? "+" : ""}${d}`).join(", ")}.` });
+      return setS({ ...st, scores, phase: "end", log: `${st.log}. Round over: ${labels.map((l, k) => `${l} ${delta[k] >= 0 ? "+" : ""}${delta[k]}`).join(", ")}.` });
     }
     setS(st);
   };
@@ -94,6 +98,10 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
   const topBid = Math.max(...s.bids, 15);
   const labels = cfg.teams ? ["Team 1+3", "Team 2+4"] : ["P1", "P2", "P3", "P4"];
   const shown = cfg.teams ? [s.scores[0], s.scores[1]] : s.scores;
+  const over = s.phase === "end" && (cfg.single || s.scores.some((v) => (cfg.lowWins ? v >= cfg.target : Math.abs(v) >= cfg.target)));
+  const best = cfg.lowWins ? Math.min(...shown) : Math.max(...shown);
+  const winners = labels.filter((_, k) => shown[k] === best);
+  if (!inBrowser) return null;
 
   return (
     <>
@@ -105,9 +113,10 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
         </p>
         <div className="trick">{s.trick.map((x) => <div key={x.p}><span className="kicker">P{x.p + 1}</span>{face(x.c)}</div>)}</div>
         {s.log && <p className="muted">{s.log}</p>}
+        {over && <p className="huge">{winners.join(" & ").toUpperCase()} {winners.length > 1 ? "TIE" : "WINS"}!</p>}
         {s.phase === "end" ? (
           <div className="row">
-            {cfg.single || s.scores.some((v) => (cfg.lowWins ? v >= cfg.target : Math.abs(v) >= cfg.target))
+            {over
               ? <button className="primary xl" onClick={() => setS(fresh())}>New game</button>
               : <button className="primary xl" onClick={() => setS(fresh(s.scores))}>Next round ▶</button>}
           </div>

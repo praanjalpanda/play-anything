@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CardView, Count, Gate, Hand, RANKS, SUITS, bySuit, deal, deck, type Card } from "@/components/kit/cards";
+import { CardView, Count, Gate, Hand, RANKS, SUITS, bySuit, deal, deck, same, type Card } from "@/components/kit/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
@@ -370,9 +370,13 @@ export function Speed() {
   const pick = (p: number, i: number) => setS((st) => (st ? { ...st, sel: st.sel.map((v, k) => (k === p ? i : v)) } : st));
   const unstick = () => setS((st) => {
     if (!st) return st;
-    const spares = st.spares.map((x) => [...x]);
-    const take = (k: number) => spares[k].pop() ?? st.draws[k][0] ?? st.centre[k];
-    return { ...st, spares, centre: [take(0), take(1)] };
+    let spares = st.spares.map((x) => [...x]);
+    if (!spares[0].length) {
+      const held = [...st.hands, ...st.draws].flat();
+      const played = deck().filter((c) => !held.some((h) => same(h, c)));
+      spares = [played.slice(0, played.length >> 1), played.slice(played.length >> 1)];
+    }
+    return { ...st, spares, centre: [spares[0].pop()!, spares[1].pop()!] };
   });
 
   useEffect(() => {
@@ -441,13 +445,13 @@ export function Spoons() {
   };
   const grab = (p: number) => {
     if (s.grabbed.includes(p)) return;
-    const grabbed = [...s.grabbed, p];
+    const grabbed = [...s.grabbed, p], spoons = alive.length - 1;
     feedback("small", sfx.score);
-    if (grabbed.length < alive.length - 1) return setS({ ...s, grabbed });
+    if (grabbed.length < spoons) return setS({ ...s, grabbed, spoons });
     const loser = alive.find((q) => !grabbed.includes(q))!;
     const letters = s.letters.map((l, q) => (q === loser ? l + 1 : l));
-    if (letters[loser] >= 5) finish("spoons", "done");
-    setS({ ...s, grabbed, letters, loser });
+    if (letters.filter((l) => l < 5).length === 1) finish("spoons", "win");
+    setS({ ...s, grabbed, spoons, letters, loser });
   };
 
   return (
@@ -457,8 +461,8 @@ export function Spoons() {
         {s.loser >= 0 ? (
           <>
             <p className="huge">P{s.loser + 1} MISSED A SPOON!</p>
-            {alive.length - (s.letters[s.loser] >= 5 ? 1 : 0) <= 1
-              ? <><p className="prompt">Player {alive.find((p) => p !== s.loser)! + 1} wins!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
+            {alive.length === 1
+              ? <><p className="prompt">Player {alive[0] + 1} wins!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
               : <div className="row"><button className="primary xl" onClick={() => setS(round(n, s.letters))}>Next round ▶</button></div>}
           </>
         ) : s.spoons >= 0 ? (
@@ -471,7 +475,7 @@ export function Spoons() {
           <Gate key={s.act} who={`Player ${s.turn + 1}`} note="Keep four cards, pass one on. Four of a kind? Grab a spoon.">
             <Hand cards={hand} on={(_, i) => pass(i)} />
             <p className="muted">Tap a card to pass it to Player {nextAlive(s.turn) + 1}.</p>
-            {quad(s.hands[s.turn]) && <div className="row"><button className="primary xl" onClick={() => setS({ ...s, spoons: alive.length - 1, grabbed: [s.turn] })}>Four of a kind: grab a spoon!</button></div>}
+            {quad(s.hands[s.turn]) && <div className="row"><button className="primary xl" onClick={() => grab(s.turn)}>Four of a kind: grab a spoon!</button></div>}
           </Gate>
         )}
       </div>

@@ -28,7 +28,7 @@ export const rankOf = (level: number) => RANKS[Math.min(RANKS.length - 1, Math.f
 export const BADGES: Badge[] = [
   { id: "first-win", icon: "medal", name: "First Blood", hint: "Win any game", test: (s) => s.wins >= 1 },
   { id: "explorer", icon: "compass", name: "Explorer", hint: "Play 4 different games", test: (s) => Object.keys(s.played).length >= 4 },
-  { id: "party", icon: "party", name: "Party Animal", hint: "Finish a group game", test: (s) => ["mafia", "outsider", "charades"].some((g) => s.played[g]) },
+  { id: "party", icon: "party", name: "Party Animal", hint: "Finish a group game", test: (s) => games.some((g) => g.cat === "party" && s.played[g.id]) },
   { id: "on-fire", icon: "flame", name: "On Fire", hint: "Win 10 games", test: (s) => s.wins >= 10 },
   { id: "completionist", icon: "crown", name: "Completionist", hint: `Play all ${games.length} games`, test: (s) => Object.keys(s.played).length >= games.length },
   { id: "legend", icon: "star", name: "Legend", hint: "Reach level 10", test: (s) => levelOf(s.xp) >= 10 },

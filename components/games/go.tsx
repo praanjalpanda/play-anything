@@ -80,7 +80,7 @@ export default function Go() {
         <button className="primary" onClick={pass} disabled={g.over}>Pass</button>
         <button onClick={() => setG(fresh())}>↻ New game</button>
       </div>
-      <p className="muted" style={{ textAlign: "center" }}>Area scoring: stones plus surrounded empty points. White gets {KOMI} komi. Remove dead stones by agreement before passing.</p>
+      <p className="muted" style={{ textAlign: "center" }}>Area scoring: stones plus surrounded empty points. White gets {KOMI} komi. Capture dead stones before you pass, every stone left on the board counts.</p>
     </>
   );
 }
