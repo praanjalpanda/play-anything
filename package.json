@@ -6,8 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "apk": "node scripts/apk.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -76,12 +76,6 @@ Open http://localhost:3000.
 
 The site ships a web app manifest, so it can be installed like an app. On Android Chrome: menu → **Add to Home screen**. On iOS Safari: Share → **Add to Home Screen**. On desktop Chrome/Edge: the install icon in the address bar.
 
-## Android app
-
-`npm run apk` builds `dist/play-anything.apk`, which holds the whole site and works offline. It needs a JDK (17 or newer) and `ANDROID_HOME` with `platforms/android-35` and `build-tools/35.0.0`.
-
-It signs with your local debug key unless you set `APK_KEYSTORE` and `APK_KEYSTORE_PASS`. Keep using the same key, or phones will refuse the update.
-
 ## Adding a game
 
 For a two-player board game:
