@@ -46,7 +46,7 @@ Charades (4–20), Outsider (3–12), Mafia (5–20), Would You Rather (2–20),
 
 Twenty Questions (2–12), Forbidden Words (4–20), Name Place Animal Thing (2–20), Antakshari (4–20), Word Chain (2–10), Hangman (2), Trivia Night (1–8)
 
-Most of these are traditional or folk games. The rest are published abstract games from the last century, such as Hex, Amazons and Lines of Action, and each one names its inventor. Rule text and art are written and drawn for this project.
+Most of these are traditional or folk games. The rest are published abstract games by modern designers, such as Hex, Amazons and Lines of Action, credited on their own pages. Rule text and art are written and drawn for this project.
 
 Some rules are simpler than the full versions:
 

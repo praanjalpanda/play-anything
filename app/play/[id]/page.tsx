@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
-import { games, playersLabel } from "@/lib/games";
+import { games, playersText } from "@/lib/games";
 import Sprite from "@/components/Sprite";
 import { boards, sceneOf } from "@/components/games";
 import { looks } from "@/components/table/casts";
@@ -32,7 +32,7 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
         <div className="game-head">
           <Link href="/" className="btn small">◀ Back</Link>
           <h1>{game.name}</h1>
-          <small>{game.place && `${game.place} · `}{playersLabel(game)} players</small>
+          <small>{game.place && `${game.place} · `}{playersText(game)}</small>
         </div>
         <main className="felt">
           {Board ? <Board /> : <WorldGame id={id} />}
@@ -50,7 +50,7 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
       <div className="game-head">
         <Link href="/" className="btn small">◀ Back</Link>
         <h1>{game.name}</h1>
-        <small>{playersLabel(game)} players</small>
+        <small>{playersText(game)}</small>
       </div>
       <main className="stage">
         <div className="surface"><Board /></div>

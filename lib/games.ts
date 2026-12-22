@@ -207,3 +207,4 @@ const FAMILY = new Map(FAMILIES.flatMap(([shelf, ids]) => ids.split(" ").map((id
 export const shelfOf = (g: GameInfo): Shelf => FAMILY.get(g.id) ?? g.cat;
 
 export const playersLabel = (g: GameInfo) => (g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`);
+export const playersText = (g: GameInfo) => `${playersLabel(g)} player${g.max > 1 ? "s" : ""}`;

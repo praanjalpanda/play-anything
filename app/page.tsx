@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
-import { games, playersLabel, shelfOf, type Shelf } from "@/lib/games";
+import { games, playersText, shelfOf, type Shelf } from "@/lib/games";
 import { BADGES, sfx, useSave } from "@/lib/arcade";
 import FourInARow from "@/components/games/FourInARow";
 import PixelField from "@/components/PixelField";
@@ -127,7 +127,7 @@ export default function Home() {
                   <Link key={g.id} id={`pick-${g.id}`} href={`/play/${g.id}`} className={`pick ${looks[g.id] ? "has-board" : ""} ${lit === g.id ? "lit" : ""}`}>
                     <b>{g.name}</b>
                     <span className="pick-blurb">{g.blurb}</span>
-                    <span className="pick-meta">{g.place && <>{g.place}<br /></>}{playersLabel(g)} player{g.max > 1 ? "s" : ""}{save.played[g.id] ? <><br />Played {save.played[g.id]}×</> : null}</span>
+                    <span className="pick-meta">{g.place && <>{g.place}<br /></>}{playersText(g)}{save.played[g.id] ? <><br />Played {save.played[g.id]}×</> : null}</span>
                     {looks[g.id] ? <Image src={`/boards/${g.id}.webp`} alt="" width={190} height={128} unoptimized /> : <Sprite name={g.icon} size={52} />}
                   </Link>
                 ))}
