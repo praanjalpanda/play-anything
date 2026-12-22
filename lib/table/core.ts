@@ -5,14 +5,14 @@ export type Move = { from: number; to: number; cap?: number[]; drop?: string; ta
 export type Pos = {
   b: string[]; turn: Side; win: 0 | 1 | 2 | 3; ply: number; quiet: number;
   hand: [number, number]; caps: [number, number]; chain: number; dead: number[];
-  last?: Move; note?: string; held?: Record<string, number>; x?: number;
+  last?: Move; note?: string; held?: Record<string, number>; x?: number; seen?: number[]; prev?: string; line?: number[];
 };
-export type Rules = { start: () => Pos; moves: (p: Pos) => Move[]; play: (p: Pos, m: Move) => Pos; canStop?: (p: Pos) => boolean; stop?: (p: Pos) => Pos };
+export type Rules = { start: () => Pos; moves: (p: Pos) => Move[]; play: (p: Pos, m: Move) => Pos; canStop?: (p: Pos) => boolean; stop?: (p: Pos) => Pos; stopWord?: string };
 
 export type Ray = { k: "o" | "d"; up: number; rt: number; p: number[] };
 export type Row = { k: "o" | "d"; p: number[]; loop?: boolean; hide?: boolean };
 export type Cell = { d: string; tone: number };
-export type Geo = { w: number; h: number; r: number; pts: [number, number][]; rows: Row[]; rays: Ray[][]; cells?: Cell[]; marks?: { d: string; fill?: boolean; tone?: number }[] };
+export type Geo = { w: number; h: number; r: number; pts: [number, number][]; rows: Row[]; rays: Ray[][]; cells?: Cell[]; marks?: { d: string; fill?: boolean; tone?: number }[]; upright?: boolean };
 
 export const own = (c: string) => +(c[0] ?? 0);
 export const kind = (c: string) => c.slice(1);

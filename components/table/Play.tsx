@@ -33,15 +33,19 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
   const loose = all.filter((m) => m.from < 0 && (m.drop ? m.drop === sel : true));
   const live = typeof hold === "number" && hold >= 0 ? all.filter((m) => m.from === hold) : loose;
 
-  const go = (m: Move) => {
-    const q = rules.play(p, m), took = q.caps[me - 1] - p.caps[me - 1];
+  const settle = (q: Pos) => {
     setSel(-1);
     setPick([]);
     setP(q);
-    if (q.win) finish(id, q.win === 3 ? "draw" : "win");
-    else feedback(took > 0 ? "medium" : "small", took > 0 ? sfx.score : sfx.place, took > 0 ? `+${took}` : undefined);
+    if (q.win) finish(id, q.win === 3 ? "draw" : def.solo && q.win === 2 ? "done" : "win");
   };
-  const click = (i: number) => {
+  const go = (m: Move) => {
+    const q = rules.play(p, m), took = q.caps[me - 1] - p.caps[me - 1];
+    settle(q);
+    if (!q.win) feedback(took > 0 ? "medium" : "small", took > 0 ? sfx.score : sfx.place, took > 0 ? `+${took}` : undefined);
+  };
+  const click = (at: number) => {
+    const i = def.tap?.(p, at) ?? at;
     setPick([]);
     const hits = live.filter((m) => m.to === i);
     if (hits.length === 1) return go(hits[0]);
@@ -52,7 +56,7 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
   const word = (c: string) => words?.[kind(c)] ?? CHESSMEN[kind(c).replace("+", "")] ?? (kind(c) === "K" ? "king" : "piece");
   const held = (s: 1 | 2) => Object.entries(p.held ?? {}).filter(([k, n]) => n > 0 && own(k) === s);
   const info = ([1, 2] as const).map((s) => {
-    const parts = [p.hand[s - 1] > 0 && `${p.hand[s - 1]} to place`, p.caps[s - 1] > 0 && `${p.caps[s - 1]} captured`].filter(Boolean);
+    const parts = [p.hand[s - 1] > 0 && `${p.hand[s - 1]} to place`, p.caps[s - 1] > 0 && `${p.caps[s - 1]} ${p.caps[s - 1] === 1 && def.tally === "discs" ? "disc" : def.tally ?? "captured"}`].filter(Boolean);
     return held(s).length ? (
       <span className="tray">{held(s).map(([k, n]) => (
         <button key={k} type="button" disabled={s !== me || !!p.win} aria-pressed={s === me && sel === kind(k)} aria-label={`Drop a ${word(k)}, ${n} in hand`} onClick={() => setSel(sel === kind(k) ? -1 : kind(k))}>
@@ -78,8 +82,8 @@ export default function Play({ id, make, look: lookName, cast, words }: Setup) {
       <Seats look={look} cast={cast} sides={sides} kinds={lead} turn={me} win={p.win} info={info} note={p.note}>
         {pick.length > 0 && <div className="row">{pick.map((m, i) => <button key={i} className="primary" onClick={() => go(m)}>{m.tag}</button>)}</div>}
         <div className="row">
-          {rules.canStop?.(p) && <button className="primary" onClick={() => { setSel(-1); setP(rules.stop!(p)); }}>Stop here</button>}
-          <button onClick={() => { setSel(-1); setPick([]); setP(rules.start()); }}>↻ New game</button>
+          {rules.canStop?.(p) && <button className="primary" onClick={() => settle(rules.stop!(p))}>{rules.stopWord ?? "Stop here"}</button>}
+          <button onClick={() => settle(rules.start())}>↻ New game</button>
           <button onClick={() => setSettings({ flat: !flat })}>{flat ? "3D table" : "Flat view"}</button>
         </div>
       </Seats>

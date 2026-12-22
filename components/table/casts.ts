@@ -26,4 +26,11 @@ export const CASTS: [string, LookName, Cast, Record<string, string>?][] = [
   ["seega", "egypt", stone], ["hasami-shogi", "japan", stone], ["mak-yek", "siam", disc], ["ludus-latrunculorum", "rome", stone],
   ["shatranj", "persia", men], ["chaturanga", "gupta", men], ["makruk", "siam", men], ["los-alamos-chess", "lab", men],
   ["xiangqi", "china", { style: "xiangqi" }], ["shogi", "japan", { style: "shogi" }], ["minishogi", "japan", { style: "shogi" }],
+  ["tic-tac-toe", "slate", { style: "mark" }], ["four-in-a-row", "seaside", disc], ["flip", "lawn", disc], ["gomoku", "japan", stone], ["go", "japan", stone], ["atari-go", "japan", stone], ["connect6", "japan", stone],
+  ["hex", "honey", disc], ["fanorona", "malagasy", stone], ["checkers", "diner", disc], ["alquerque", "andalus", disc], ["tablut", "sapmi", shield], ["chess", "club", men], ["antichess", "berry", men],
+  ["nine-mens-morris", "abbey", disc], ["six-mens-morris", "tavern", disc], ["twelve-mens-morris", "regiment", disc], ["morabaraba", "sotho", stone], ["shax", "sahel", stone], ["dara", "sahel", stone],
+  ["achi", "akan", stone], ["tapatan", "luzon", disc], ["nine-holes", "graph", { style: "peg" }], ["tant-fant", "ottoman", stone], ["picaria", "pueblo", stone], ["pong-hau-ki", "china", stone], ["mu-torere", "aotearoa", stone],
+  ["four-field-kono", "joseon", disc], ["five-field-kono", "joseon", disc], ["ugolki", "russia", { style: "peg" }], ["halma", "parlour", { style: "peg" }], ["chinese-checkers", "lantern", stone], ["nim", "matchbox", { style: "match" }], ["peg-solitaire", "court", { style: "peg" }],
+  ["breakthrough", "brazil", disc], ["hexapawn", "graph", men], ["lines-of-action", "berry", disc], ["clobber", "honey", disc], ["amazons", "amazon", men],
+  ["three-musketeers", "regiment", beasts({ M: "officer", G: "rebel" }), { M: "musketeer", G: "guard" }], ["domineering", "graph", { style: "tile" }], ["chomp", "chocolate", { style: "tile" }],
 ];

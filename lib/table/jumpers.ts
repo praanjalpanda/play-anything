@@ -2,7 +2,8 @@ import { foe, fresh, lattice, own, setup, shape, type Geo, type Move, type Pos, 
 import { any, diag, fwd, fwdDiag, fwdSide, leapGame, none, ortho, orthoFwdSide, type LeapCfg } from "./leap";
 
 // without names of their own, the sides are called after the colour of their pieces
-export type Table = { geo: Geo; rules: Rules; sides?: [string, string] };
+// tap turns a click anywhere into the point it means, for boards where pieces fall into place; tally is what the score counts
+export type Table = { geo: Geo; rules: Rules; sides?: [string, string]; tap?: (p: Pos, i: number) => number; tally?: string; solo?: boolean };
 const table = (cfg: LeapCfg, sides?: [string, string]): Table => ({ geo: cfg.geo, rules: leapGame(cfg), sides });
 const men = (step = any, leap = any) => ({ "": { step, leap } });
 const count = (p: Pos, s: Side) => p.b.filter((c) => own(c) === s).length;
@@ -177,6 +178,8 @@ export const JUMPERS: Record<string, () => Table> = {
   "wolf-and-sheep": () => { const d = draughts(8, 1); return table({ geo: d.geo, start: Array.from({ length: 64 }, (_, i) => (i < 8 && i % 2 ? "2S" : i === 60 ? "1W" : "")), kinds: { W: { step: diag, leap: none }, S: { step: fwdDiag, leap: none } }, end: (p) => (p.b.some((c, i) => c === "1W" && i < 8) ? 1 : 0) }, ["Wolf", "Sheep"]); },
   kaooa: () => table({ geo: star(), start: Array(10).fill(""), kinds: { V: hunter, C: walker }, hand: [1, 7], drops: ["V", "C"], first: 2, single: true, end: caught(4) }, ["Vulture", "Crows"]),
 
+  checkers: () => { const d = draughts(8, 3); return table({ geo: d.geo, start: d.start, kinds: { "": { step: fwdDiag, leap: fwdDiag }, K: { step: diag, leap: diag } }, must: true, promote: { at: d.far, to: "K", midway: "stop" } }); },
+  alquerque: () => table({ geo: alq5, start: alqStart, kinds: { "": { step: fwdSide, leap: any } } }),
   "international-draughts": () => table(international(10, 4)),
   "brazilian-draughts": () => table(international(8, 3)),
   "canadian-draughts": () => table(international(12, 5)),

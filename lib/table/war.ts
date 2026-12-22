@@ -9,8 +9,10 @@ const GOLD: V[] = [...O, [1, 1], [-1, 1]], SILVER: V[] = [...X, [0, 1]], TWO: V[
 type Man = { hop?: V[]; slide?: V[]; walk?: V[]; take?: V[]; only?: (x: number, y: number) => boolean; block?: (dx: number, dy: number) => V; cannon?: boolean };
 type WarCfg = {
   w: number; h: number; rows: string[]; men: Record<string, Man>; sides?: [string, string]; royal?: string; points?: boolean; checker?: boolean;
-  promote?: { of: Record<string, string>; zone: number; choose?: boolean }; hand?: boolean; stuck?: "win" | "lose" | "draw"; bare?: boolean; facing?: boolean; limit?: number;
+  promote?: { of: Record<string, string>; zone: number; choose?: boolean }; hand?: boolean; stuck?: "win" | "lose" | "draw"; bare?: boolean; facing?: boolean; modern?: boolean; anti?: boolean; limit?: number;
 };
+
+const UPS: Record<string, string> = { Queen: "Q", Rook: "R", Bishop: "B", Knight: "N" };
 
 // Chess-like games. A cell is addressed from the mover's own side, y counting forwards, so one move table serves both players.
 function warGame(cfg: WarCfg): Table {
@@ -52,12 +54,17 @@ function warGame(cfg: WarCfg): Table {
     if (m.drop) { b[m.to] = s + m.drop; held[s + m.drop]--; }
     else {
       if (prey) { caps[s - 1]++; if (cfg.hand) { const k = demoted[kind(prey)] ?? kind(prey); held[s + k] = (held[s + k] ?? 0) + 1; } }
-      const k = kind(b[m.from]), up = cfg.promote?.of[k];
+      const k = kind(b[m.from]), up = UPS[m.tag ?? ""] ?? cfg.promote?.of[k];
       b[m.to] = up && (m.tag === "Promote" || (!cfg.promote!.choose && xy(m.to, s)[1] >= h - cfg.promote!.zone)) ? s + up : b[m.from];
       b[m.from] = "";
     }
+    if (cfg.modern && !m.drop) {
+      const man = kind(p.b[m.from]), step = m.to - m.from;
+      if (man === "P" && step % w && !prey) { b[Math.floor(m.from / w) * w + (m.to % w)] = ""; caps[s - 1]++; }
+      if (man === R && Math.abs(step) === 2) { const near = step > 0; b[m.from + step / 2] = s + "R"; b[near ? m.from + 3 : m.from - 4] = ""; }
+    }
     const pawn = !m.drop && /^P|^Z/.test(kind(p.b[m.from]));
-    return { ...p, b, held, caps, last: { ...m, cap: prey ? [m.to] : undefined }, ply: p.ply + 1, quiet: prey || pawn || m.drop ? 0 : p.quiet + 1, turn: foe(s) };
+    return { ...p, b, held, caps, last: { ...m, cap: prey ? [m.to] : undefined }, ply: p.ply + 1, seen: cfg.modern && !m.drop ? [...(p.seen ?? []), m.from, m.to] : undefined, quiet: prey || pawn || m.drop ? 0 : p.quiet + 1, turn: foe(s) };
   };
   const pseudo = (p: Pos): Move[] => {
     const s = p.turn, out: Move[] = [];
@@ -69,16 +76,31 @@ function warGame(cfg: WarCfg): Table {
         if (cfg.promote?.choose && cfg.promote.of[k] && (zone(i) || zone(to))) {
           out.push({ from: i, to, tag: "Promote" });
           if (!deadEnd(k, to, s)) out.push({ from: i, to, tag: "Don't promote" });
-        } else out.push({ from: i, to });
+        } else if (cfg.modern && k === "P" && zone(to)) out.push(...Object.keys(UPS).map((tag) => ({ from: i, to, tag })));
+        else out.push({ from: i, to });
       }
     });
+    if (cfg.modern) {
+      const home = s === 1 ? 60 : 4, moved = (i: number) => (p.seen ?? []).includes(i), safe = (i: number) => { const b = [...p.b]; b[home] = ""; b[i] = s + R; return !checked(b, s); };
+      if (p.b[home] === s + R && !moved(home) && !checked(p.b, s)) for (const [rookAt, way, between] of [[home + 3, 1, [1, 2]], [home - 4, -1, [-1, -2, -3]]] as const)
+        if (p.b[rookAt] === s + "R" && !moved(rookAt) && between.every((d) => !p.b[home + d]) && safe(home + way)) out.push({ from: home, to: home + 2 * way });
+      p.b.forEach((c, i) => {
+        if (c !== s + "P") return;
+        const up = s === 1 ? -w : w, y = Math.floor(i / w);
+        if (y === (s === 1 ? 6 : 1) && !p.b[i + up] && !p.b[i + 2 * up]) out.push({ from: i, to: i + 2 * up });
+        // en passant: the pawn beside us just took its double step
+        const l = p.last;
+        if (l && kind(p.b[l.to]) === "P" && Math.abs(l.to - l.from) === 2 * w && Math.floor(l.to / w) === y && Math.abs(l.to - i) === 1) out.push({ from: i, to: l.to + up });
+      });
+    }
     if (cfg.hand) for (const [key, n] of Object.entries(p.held ?? {})) if (n > 0 && own(key) === s) {
       const k = kind(key);
       p.b.forEach((c, i) => { if (!c && !deadEnd(k, i, s) && !(k === "P" && p.b.some((d, j) => d === s + "P" && j % w === i % w))) out.push({ from: -1, to: i, drop: k }); });
     }
     return out;
   };
-  const legal = (p: Pos, deep = true): Move[] => p.win ? [] : pseudo(p).filter((m) => {
+  const forced = (p: Pos) => { const all = pseudo(p), hits = all.filter((m) => p.b[m.to] || (kind(p.b[m.from]) === "P" && (m.to - m.from) % w)); return hits.length ? hits : all; };
+  const legal = (p: Pos, deep = true): Move[] => p.win ? [] : (cfg.anti ? forced(p) : pseudo(p)).filter((m) => {
     const q = apply(p, m);
     if (checked(q.b, p.turn)) return false;
     // a dropped pawn may give check but not mate
@@ -89,7 +111,7 @@ function warGame(cfg: WarCfg): Table {
     const q: Pos = { ...apply(p, m), note: "" }, check = checked(q.b, q.turn);
     if (!legal(q).length) {
       if (check) return { ...q, win: p.turn, note: "Checkmate." };
-      return { ...q, win: cfg.stuck === "draw" ? 3 : cfg.stuck === "lose" ? q.turn : p.turn, note: "Stalemate." };
+      return { ...q, win: cfg.stuck === "draw" ? 3 : cfg.stuck === "lose" ? q.turn : p.turn, note: cfg.anti ? "Nothing left to move." : "Stalemate." };
     }
     if (cfg.bare && q.b.filter((c) => own(c) === q.turn).length === 1) return { ...q, win: q.b.filter((c) => own(c) === p.turn).length === 1 ? 3 : p.turn, note: "Only the king is left." };
     return settle({ ...q, note: check ? "Check!" : "" }, legal, cfg.limit ?? 140);
@@ -114,6 +136,8 @@ const palace = (x: number, y: number) => x > 2 && x < 6 && y < 3;
 const pawns = (n: number) => Array(n).fill("P").join(" "), gap = (n: number) => Array(n).fill(".").join(" ");
 
 export const WARS: Record<string, () => Table> = {
+  chess: () => warGame({ w: 8, h: 8, checker: true, modern: true, rows: ["R N B Q K B N R", pawns(8), gap(8), gap(8), gap(8), gap(8), pawns(8), "R N B Q K B N R"], men: { K: king, Q: { slide: ALL }, B: { slide: X }, N: knight, R: rook, P: PAWN }, promote: { of: { P: "Q" }, zone: 1 }, stuck: "draw", limit: 100 }),
+  antichess: () => warGame({ w: 8, h: 8, checker: true, modern: true, anti: true, royal: "none", rows: ["R N B Q K B N R", pawns(8), gap(8), gap(8), gap(8), gap(8), pawns(8), "R N B Q K B N R"], men: { K: king, Q: { slide: ALL }, B: { slide: X }, N: knight, R: rook, P: PAWN }, promote: { of: { P: "Q" }, zone: 1 }, stuck: "lose", limit: 100 }),
   shatranj: () => warGame({ w: 8, h: 8, rows: ["R N E K F E N R", pawns(8), gap(8), gap(8), gap(8), gap(8), pawns(8), "R N E K F E N R"], men: old, promote: { of: { P: "F" }, zone: 1 }, stuck: "win", bare: true }),
   chaturanga: () => warGame({ w: 8, h: 8, rows: ["R N E K F E N R", pawns(8), gap(8), gap(8), gap(8), gap(8), pawns(8), "R N E F K E N R"], men: old, promote: { of: { P: "F" }, zone: 1 }, stuck: "draw" }),
   makruk: () => warGame({ w: 8, h: 8, rows: ["R N S F K S N R", gap(8), pawns(8), gap(8), gap(8), pawns(8), gap(8), "R N S K F S N R"], men: { ...old, S: { hop: SILVER } }, promote: { of: { P: "F" }, zone: 3 }, stuck: "draw" }),

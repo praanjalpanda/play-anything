@@ -6,11 +6,11 @@ import * as THREE from "three";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import Figure, { MEN, type Cast } from "./Figure";
 import type { Look } from "./looks";
-import { BoardArt, FRAME, boardBox, type TableProps } from "./Table";
+import { BoardArt, boardBox, crowded, type TableProps } from "./Table";
 
-const PX = 1536, THICK = 5;
+const PX = 1536;
 
-const picture = (svg: SVGSVGElement, w: number, h: number) => new Promise<THREE.CanvasTexture>((done) => {
+const picture = (svg: SVGSVGElement, w: number, h: number, under?: string) => new Promise<THREE.CanvasTexture>((done) => {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   copy.setAttribute("width", String(w));
@@ -20,7 +20,9 @@ const picture = (svg: SVGSVGElement, w: number, h: number) => new Promise<THREE.
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
-    canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+    const ctx = canvas.getContext("2d")!;
+    if (under) { ctx.fillStyle = under; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(img, 0, 0, w, h);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
@@ -49,15 +51,18 @@ function shapes(cast: Cast) {
   };
   const wedge = cast.style === "shogi" ? flat("M0-8.8 6-6.2 7.8 9H-7.8L-6-6.2z", 2.2, 0.115).rotateX(-Math.PI / 2).translate(0, 0.06, 0) : chip;
   const stick = new THREE.CapsuleGeometry(0.3, 1, 6, 16), shell = new THREE.SphereGeometry(1, 28, 16).scale(0.74, 0.42, 0.92).translate(0, 0.4, 0);
+  const bar = new THREE.CapsuleGeometry(0.2, 1.5, 6, 16).rotateZ(Math.PI / 2), hoop = new THREE.TorusGeometry(0.72, 0.2, 16, 40).rotateX(Math.PI / 2), tile = new THREE.BoxGeometry(2.04, 0.62, 2.04).translate(0, 0.31, 0);
+  const peg = lathe([[0, 0], [0.26, 0], [0.24, 0.7], [0.4, 0.86], [0.56, 1.12], [0.6, 1.36], [0.5, 1.66], [0.3, 1.86], [0, 1.94]]);
+  const splint = new THREE.BoxGeometry(0.36, 0.36, 2.9).translate(0, 0.2, 0.1), tip = new THREE.SphereGeometry(0.36, 18, 12).scale(1, 0.9, 1.5).translate(0, 0.28, -1.4);
   const crown = flat("M-5.4 4.4-6.4-3.4-2.9-.6 0-5.4 2.9-.6 6.4-3.4 5.4 4.4z", 2, 0.085);
   const face = new THREE.CircleGeometry(0.99, 40).rotateX(-Math.PI / 2), square = new THREE.PlaneGeometry(1.92, 2.1).rotateX(-Math.PI / 2);
-  return { chip, puck, pebble, stand, man, wedge, stick, shell, crown, face, square, all: () => [chip, puck, pebble, stand, wedge, stick, shell, crown, face, square, ...men.values()] };
+  return { splint, tip, bar, hoop, tile, peg, chip, puck, pebble, stand, man, wedge, stick, shell, crown, face, square, all: () => [splint, tip, bar, hoop, tile, peg, chip, puck, pebble, stand, wedge, stick, shell, crown, face, square, ...men.values()] };
 }
 
 type Stage = { show: (p: TableProps) => void; end: () => void };
 
 function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, props: TableProps, calm: boolean): Stage {
-  const { geo, look, cast } = props, R = props.r ?? geo.r, { W, H } = boardBox(geo), S = shapes(cast);
+  const { geo, look, cast } = props, R = props.r ?? geo.r, { B, W, H } = boardBox(geo), THICK = B * 0.56, S = shapes(cast);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -87,6 +92,10 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
   board.position.y = -THICK / 2;
   board.receiveShadow = board.castShadow = true;
   world.add(board);
+  const tilt = geo.upright ? 1.02 : 0; // a rack stands up and faces the players
+  world.rotation.x = tilt;
+  world.position.y = (H / 2) * Math.sin(tilt);
+  const onScreen = (p: THREE.Vector3) => world.localToWorld(p).project(camera);
 
   const trash: { dispose: () => void }[] = [renderer, side, top, board.geometry, floor.geometry, floor.material];
   const paints = new Map<string, THREE.Material>();
@@ -94,13 +103,13 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     if (!paints.has(key)) paints.set(key, make());
     return paints.get(key)!;
   };
-  const body = (s: number) => paint(`body${s}`, () => new THREE.MeshStandardMaterial({ color: s === 1 ? look.a : look.b, roughness: cast.style === "stone" ? 0.22 : 0.5, metalness: 0.02 }));
+  const body = (s: number) => paint(`body${s}`, () => new THREE.MeshStandardMaterial({ color: s === 1 ? look.a : s === 2 ? look.b : look.edge, roughness: cast.style === "stone" ? 0.22 : 0.5, metalness: 0.02 }));
   const wood = () => paint("wood", () => new THREE.MeshStandardMaterial({ color: "#dcae67", roughness: 0.6 }));
   const goldLeaf = () => paint("gold", () => new THREE.MeshStandardMaterial({ color: "#f0b429", roughness: 0.3, metalness: 0.45 }));
 
   let dirty = true, dead = false;
   const poke = () => { dirty = true; };
-  picture(art, Math.round(PX * Math.min(1, W / H)), Math.round(PX * Math.min(1, H / W))).then((t) => {
+  picture(art, Math.round(PX * Math.min(1, W / H)), Math.round(PX * Math.min(1, H / W)), look.edge).then((t) => {
     if (dead) return t.dispose();
     top.map = t;
     top.color.set("#fff");
@@ -125,7 +134,11 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
       return m;
     };
     const animal = cast.as?.[code] ?? cast.as?.[k];
-    if (cast.style === "men") { add(S.stand, body(s)); const m = add(S.man(k), body(s)); if (k === "N") m.rotation.y = 0.35; }
+    if (s === 3 || cast.style === "tile") add(S.tile, body(s));
+    else if (cast.style === "mark") { if (s === 1) for (const a of [1, -1]) add(S.bar, body(s), 0.2).rotation.y = (a * Math.PI) / 4; else add(S.hoop, body(s), 0.2); }
+    else if (cast.style === "peg") add(S.peg, body(s));
+    else if (cast.style === "match") { add(S.splint, body(1)); add(S.tip, body(2)); }
+    else if (cast.style === "men") { add(S.stand, body(s)); const m = add(S.man(k), body(s)); if (k === "N") m.rotation.y = 0.35; }
     else if (cast.style === "shogi") { add(S.wedge, wood()); const f = add(S.square, face(code), 0.42); f.castShadow = false; if (s === 2) g.rotation.y = Math.PI; }
     else if (cast.style === "xiangqi" || cast.style === "shield" || animal) {
       add(S.puck, cast.style === "xiangqi" ? wood() : body(s));
@@ -148,7 +161,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
   world.add(hints, trail, halo);
 
   // Real buttons are moved over the projected points, so clicks, keys and gamepads work exactly as they do in 2D
-  const spots = [...host.querySelectorAll<HTMLButtonElement>(".spot")], v = new THREE.Vector3(), look0 = new THREE.Vector3(0, 0, H * 0.045), eye = { x: 0, y: 0 };
+  const spots = [...host.querySelectorAll<HTMLButtonElement>(".spot")], v = new THREE.Vector3(), look0 = new THREE.Vector3(0, world.position.y, tilt ? 0 : H * 0.045), eye = { x: 0, y: 0 };
   let dist = span * 3, w = 1, h = 1;
   const aim = () => {
     const a = 0.9 + eye.y * 0.1, b = eye.x * 0.16;
@@ -157,9 +170,9 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     camera.updateMatrixWorld();
   };
   const place = () => spots.forEach((s, i) => {
-    v.copy(at(i)).project(camera);
+    onScreen(v.copy(at(i)));
     const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
-    v.copy(at(i)).add(new THREE.Vector3(R * 1.15, 0, 0)).project(camera);
+    onScreen(v.copy(at(i)).add(new THREE.Vector3(R * 1.15, 0, 0)));
     const d = Math.max(16, Math.abs(((v.x + 1) / 2) * w - x) * 2);
     s.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d * 0.92}px`;
   });
@@ -170,11 +183,12 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    world.updateMatrixWorld();
     const keep = { ...eye };
     eye.x = eye.y = 0;
     for (dist = span * 1.2; dist < span * 8; dist *= 1.03) {
       aim();
-      const fits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([x, z]) => { v.set((x * W) / 2, z < 0 ? R * 2 : 0, (z * H) / 2).project(camera); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95; });
+      const fits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([x, z]) => { onScreen(v.set((x * W) / 2, z < 0 ? R * 2 : 0, (z * H) / 2)); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95; });
       if (fits) break;
     }
     Object.assign(eye, keep);
@@ -203,6 +217,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     const p = at(i);
     mesh.position.copy(p);
     if (calm) return;
+    if (geo.upright) return void gsap.from(mesh.position, { z: -H / 2 - R, duration: 0.2 + (p.z + H / 2) / 190, delay, ease: "bounce.out", ...tw });
     gsap.from(mesh.position, { y: high, duration: 0.42, delay, ease: "bounce.out", ...tw });
     gsap.from(mesh.scale, { x: 0, y: 0, z: 0, duration: 0.16, delay, ...tw });
   };
@@ -217,7 +232,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
 
   let first = true, cheered = false;
   const show = (p: TableProps) => {
-    const { b, last, to = [], sel = -1, win = [] } = p, moved = last && last.from >= 0 ? pieces.get(last.from) : undefined;
+    const { b, last, sel = -1, win = [] } = p, to = cast.style === "tile" || crowded(p.to ?? [], p.from ?? []) ? [] : p.to ?? [], moved = last && last.from >= 0 ? pieces.get(last.from) : undefined;
     let hit = 0;
     if (moved && b[last!.to] && !b[last!.from] && b[last!.to][0] === moved.code[0]) {
       const prey = pieces.get(last!.to), dest = at(last!.to), far = moved.mesh.position.distanceTo(dest);
@@ -264,7 +279,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
     poke();
   };
   fit();
-  if (!calm) gsap.from(world.rotation, { y: -0.5, duration: 0.9, ease: "power3.out", ...tw });
+  if (!calm && !tilt) gsap.from(world.rotation, { y: -0.5, duration: 0.9, ease: "power3.out", onUpdate: () => { world.updateMatrixWorld(); place(); }, ...tw });
   show(props);
 
   return { show, end: () => {
@@ -282,7 +297,7 @@ function build(host: HTMLDivElement, art: SVGSVGElement, faces: HTMLDivElement, 
 export default function Table3D(props: TableProps & { codes: string[]; children?: ReactNode }) {
   const { geo, look, cast, onPick, name, codes, from = [], to = [] } = props, id = useId().replace(/:/g, "");
   const host = useRef<HTMLDivElement>(null), art = useRef<SVGSVGElement>(null), faces = useRef<HTMLDivElement>(null), stage = useRef<Stage>(null), latest = useRef(props);
-  const { W, H } = boardBox(geo);
+  const { B, W, H } = boardBox(geo);
 
   useEffect(() => {
     latest.current = props;
@@ -296,7 +311,7 @@ export default function Table3D(props: TableProps & { codes: string[]; children?
   return (
     <div ref={host} className="tbl tbl3">
       <div hidden>
-        <svg ref={art} viewBox={`${-FRAME} ${-FRAME} ${W} ${H}`}><BoardArt geo={geo} look={look} id={id} r={props.r} /></svg>
+        <svg ref={art} viewBox={`${-B} ${-B} ${W} ${H}`}><BoardArt geo={geo} look={look} id={id} r={props.r} /></svg>
         <div ref={faces}>{codes.map((c) => <svg key={c} data-code={c} viewBox="-10.4 -10.4 20.8 20.8"><Face code={c} look={look} cast={cast} /></svg>)}</div>
       </div>
       {geo.pts.map((_, i) => (

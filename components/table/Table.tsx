@@ -5,7 +5,8 @@ import type { Geo } from "@/lib/table/core";
 import Figure, { type Cast } from "./Figure";
 import type { Look, Motif } from "./looks";
 
-const B = 9; // width of the ornamented frame
+// width of the ornamented frame, slimmer on small boards
+export const frameOf = (geo: { w: number; h: number }) => Math.min(9, Math.max(geo.w, geo.h) * 0.11);
 
 function ornament(m: Motif, x: number, y: number, s: number, a: number, k: number) {
   const t = `translate(${x} ${y}) rotate(${a}) scale(${s})`;
@@ -19,10 +20,10 @@ function ornament(m: Motif, x: number, y: number, s: number, a: number, k: numbe
 }
 
 function Frame({ w, h, look, id }: { w: number; h: number; look: Look; id: string }) {
-  const nx = Math.max(3, Math.round((w + B) / 9)), ny = Math.max(3, Math.round((h + B) / 9)), out: ReactNode[] = [];
+  const B = frameOf({ w, h }), z = B / 9, nx = Math.max(3, Math.round((w + B) / B)), ny = Math.max(3, Math.round((h + B) / B)), out: ReactNode[] = [];
   if (look.motif !== "none") {
-    for (let i = 0; i <= nx; i++) { const x = -B / 2 + ((w + B) * i) / nx; out.push(ornament(look.motif, x, -B / 2, 1, 0, i), ornament(look.motif, x, h + B / 2, 1, 180, 100 + i)); }
-    for (let i = 1; i < ny; i++) { const y = -B / 2 + ((h + B) * i) / ny; out.push(ornament(look.motif, -B / 2, y, 1, -90, 200 + i), ornament(look.motif, w + B / 2, y, 1, 90, 300 + i)); }
+    for (let i = 0; i <= nx; i++) { const x = -B / 2 + ((w + B) * i) / nx; out.push(ornament(look.motif, x, -B / 2, z, 0, i), ornament(look.motif, x, h + B / 2, z, 180, 100 + i)); }
+    for (let i = 1; i < ny; i++) { const y = -B / 2 + ((h + B) * i) / ny; out.push(ornament(look.motif, -B / 2, y, z, -90, 200 + i), ornament(look.motif, w + B / 2, y, z, 90, 300 + i)); }
   }
   return (
     <>
@@ -32,9 +33,9 @@ function Frame({ w, h, look, id }: { w: number; h: number; look: Look; id: strin
         <pattern id={`${id}cloth`} width={2} height={2} patternUnits="userSpaceOnUse"><path d="M0 .5h1M1 1.5h1" stroke="#000" strokeOpacity={0.09} strokeWidth={0.5} /></pattern>
       </defs>
       <rect x={-B + 1} y={-B + 2.6} width={w + 2 * B} height={h + 2 * B} rx={3.4} fill="#0005" />
-      <rect x={-B} y={-B} width={w + 2 * B} height={h + 2 * B} rx={3} fill={look.edge} />
+      <rect x={-B} y={-B} width={w + 2 * B} height={h + 2 * B} rx={B / 3} fill={look.edge} />
       <g fill={look.trim} color={look.trim}>{out}</g>
-      <rect x={-1.2} y={-1.2} width={w + 2.4} height={h + 2.4} fill={look.trim} />
+      <rect x={-1.2 * z} y={-1.2 * z} width={w + 2.4 * z} height={h + 2.4 * z} fill={look.trim} />
       <rect width={w} height={h} fill={look.board} />
     </>
   );
@@ -46,8 +47,9 @@ export type TableProps = {
   onPick?: (i: number) => void; name?: (i: number) => string; children?: ReactNode;
 };
 
-export const FRAME = B;
-export const boardBox = (geo: Geo) => ({ W: geo.w + 2 * B, H: geo.h + 2 * B });
+export const boardBox = (geo: Geo) => { const B = frameOf(geo); return { B, W: geo.w + 2 * B, H: geo.h + 2 * B }; };
+// with this many open points to place on, marking each one is noise
+export const crowded = (to: number[], from: number[]) => !from.length && to.length > 12;
 
 // Frame, surface, squares and lines, without pieces
 export function BoardArt({ geo, look, id, r = geo.r }: { geo: Geo; look: Look; id: string; r?: number }) {
@@ -56,7 +58,7 @@ export function BoardArt({ geo, look, id, r = geo.r }: { geo: Geo; look: Look; i
       <Frame w={geo.w} h={geo.h} look={look} id={id} />
       {geo.cells?.map((c, i) => <path key={i} d={c.d} fill={c.tone === 0 ? look.board : c.tone === 1 ? look.alt : look.mark} fillOpacity={c.tone === 2 ? 0.45 : 1} stroke={look.line} strokeOpacity={0.45} strokeWidth={0.35} />)}
       <rect width={geo.w} height={geo.h} fill={look.tex === "none" ? "none" : `url(#${id}${look.tex})`} />
-      {geo.marks?.map((m, i) => <path key={i} d={m.d} fill={m.fill ? look.mark : "none"} fillOpacity={0.28} stroke={look.line} strokeWidth={0.9} />)}
+      {geo.marks?.map((m, i) => <path key={i} d={m.d} fill={m.fill ? look.mark : "none"} fillOpacity={0.28} stroke={m.tone === 1 ? look.a : m.tone === 2 ? look.b : look.line} strokeWidth={m.tone ? 2.2 : 0.9} strokeLinejoin="round" />)}
       {!geo.cells && geo.rows.filter((l) => !l.hide).map((l, i) => <polyline key={i} points={l.p.map((q) => geo.pts[q].join(",")).join(" ")} fill="none" stroke={look.line} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round" />)}
       {!geo.cells && geo.pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={Math.min(1.3, r / 3)} fill={look.line} />)}
     </>
@@ -65,7 +67,7 @@ export function BoardArt({ geo, look, id, r = geo.r }: { geo: Geo; look: Look; i
 
 // The drawing is one SVG. Real buttons sit on top of it, so keyboard, gamepad and screen readers all work the same way.
 export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = [], from = [], dead = [], last, ply = 0, win = [], onPick, name, children }: TableProps) {
-  const id = useId().replace(/:/g, ""), W = geo.w + 2 * B, H = geo.h + 2 * B + 1.6;
+  const id = useId().replace(/:/g, ""), B = frameOf(geo), W = geo.w + 2 * B, H = geo.h + 2 * B + 1.6;
   const hit = Math.min(r * 2.35, 14);
   return (
     <div className="tbl" style={{ aspectRatio: `${W} / ${H}`, "--ar": W / H, "--mark": look.mark } as CSSProperties}>
@@ -75,18 +77,18 @@ export default function Table({ geo, look, cast, b, r = geo.r, sel = -1, to = []
         {last && [last.from, last.to].map((i, k) => i >= 0 && <circle key={k} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 1.16} fill={look.mark} fillOpacity={0.4} />)}
         {b.map((c, i) => {
           if (!c) return null;
-          const [x, y] = geo.pts[i], slid = last && last.to === i && last.from >= 0, side = +c[0] as 1 | 2;
+          const [x, y] = geo.pts[i], slid = last && last.to === i && last.from >= 0, side = +c[0] as 1 | 2 | 3;
           return (
             <g key={slid || last?.to === i ? `${i}-${ply}` : `${i}-${c}`} transform={`translate(${x} ${y})`} opacity={dead.includes(i) ? 0.35 : 1}>
               <g className={slid ? "slide" : last?.to === i ? "drop-in" : undefined} style={slid ? ({ "--dx": `${geo.pts[last.from][0] - x}px`, "--dy": `${geo.pts[last.from][1] - y}px` } as CSSProperties) : undefined}>
                 {sel === i && <circle r={r * 1.22} fill="none" stroke={look.mark} strokeWidth={1.1} className="ring" />}
                 {win.includes(i) && <circle r={r * 1.22} fill="none" stroke="#ffd23f" strokeWidth={1.4} />}
-                <Figure side={side} kind={c.slice(1)} color={side === 1 ? look.a : look.b} r={r} cast={cast} />
+                <Figure side={side} kind={c.slice(1)} color={side === 1 ? look.a : side === 2 ? look.b : look.edge} r={r} cast={cast} />
               </g>
             </g>
           );
         })}
-        {to.map((i) => b[i]
+        {!crowded(to, from) && to.map((i) => b[i]
           ? <circle key={i} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 1.2} fill="none" stroke="#e23b2e" strokeWidth={1.2} strokeDasharray="2.2 1.4" />
           : <circle key={i} cx={geo.pts[i][0]} cy={geo.pts[i][1]} r={r * 0.36} fill={look.mark} stroke="#0009" strokeWidth={0.5} className="target" />)}
       </svg>

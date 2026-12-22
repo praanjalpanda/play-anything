@@ -95,6 +95,7 @@ const big = (defenders: string) => T(`...AAAAA... .....A..... ........... ${defe
 export const TRAPS: Record<string, () => Table> = {
   hnefatafl: () => trapGame({ w: 11, h: 11, start: big("A....d....A A...ddd...A AA.ddKdd.AA A...ddd...A A....d....A"), king: { goal: "corner", walls: 4 }, sides: raid }),
   tawlbwrdd: () => trapGame({ w: 11, h: 11, start: T("...AAAAA... .....A..... .....d..... A....d....A A....d....A AAdddKdddAA A....d....A A....d....A .....d..... .....A..... ...AAAAA..."), king: { goal: "edge", walls: 2 }, sides: raid }),
+  tablut: () => trapGame({ w: 9, h: 9, start: T("...AAA... ....A.... ....d.... A...d...A AAddKddAA A...d...A ....d.... ....A.... ...AAA..."), king: { goal: "edge", walls: 4 }, sides: raid }),
   brandub: () => trapGame({ w: 7, h: 7, start: T("...A... ...A... ...d... AAdKdAA ...d... ...A... ...A..."), king: { goal: "corner", walls: 2 }, sides: raid }),
   "ard-ri": () => trapGame({ w: 7, h: 7, step: true, start: T("..AAA.. ...A... A.ddd.A AAdKdAA A.ddd.A ...A... ..AAA.."), king: { goal: "edge", walls: 4 }, sides: raid }),
   seega: () => trapGame({ w: 5, h: 5, start: Array(25).fill(""), step: true, place: { each: 12, per: 2, avoid: 12 }, again: true, leave: 1 }),

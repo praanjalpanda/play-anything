@@ -45,6 +45,7 @@ export const MEN: Record<string, string> = {
   P: "M-4.6 8.4h9.2l-1.4-3.2C1.6 3.4 1.2 1.6 1.2.4a3.6 3.6 0 1 0-2.4 0c0 1.2-.4 3-2 4.8z",
   R: "M-6 8.4H6L5 5H3.6L3-2.6h2V-8H2.4v2H1v-2h-2v2h-1.4v-2H-5v5.4h2L-3.6 5H-5z",
   N: "M-5 8.4H6C6.4 1.6 5.6-6.4-.6-8.2l-.7 2.2C-3.2-4.8-5.4-1.8-6.4.4l1.6 2.2 2.6-1.4c.6 2-2 3.6-2.8 7.2z",
+  B: "M-5.2 8.4H5.2L3.8 4.6C5.8 1 4.2-2.8.9-5.2A1.7 1.7 0 1 0-.9-5.2C-4.2-2.8-5.8 1-3.8 4.6z",
   K: "M-6 8.4H6L7 .4C4.6-2.4 1.8-1.4 1-.6V-3h2v-2H1v-2.6h-2V-5h-2v2h2v2.4C-1.8-1.4-4.6-2.4-7 .4z",
   Q: "M-5.8 8.4H5.8L7.6-3 3.8.2 3-6.4 0-.6-3-6.4-3.8.2-7.6-3z",
   F: "M-5.4 8.4h10.8L4 4.4C5.6 1 3.4-1.4 1.4-2.8a2.8 2.8 0 1 0-2.8 0C-3.4-1.4-5.6 1-4 4.4z",
@@ -58,20 +59,24 @@ const CJK = "Noto Serif CJK SC, Noto Serif JP, Yu Mincho, SimSun, Songti SC, ser
 const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255; };
 export const inkOn = (hex: string) => (lum(hex) > 0.55 ? "#1f1512" : "#fff6e4");
 
-export type Style = "disc" | "stone" | "shell" | "stick" | "shield" | "men" | "xiangqi" | "shogi" | "peg";
+export type Style = "disc" | "stone" | "shell" | "stick" | "shield" | "men" | "xiangqi" | "shogi" | "peg" | "mark" | "tile" | "match";
 export type Cast = { style: Style; as?: Record<string, string> };
 
 // One piece at the origin. side 1 is the player at the bottom of the board. top draws only the face, to be laid on a 3D piece.
-export default function Figure({ side, kind, color, r, cast, top }: { side: 1 | 2; kind: string; color: string; r: number; cast: Cast; top?: boolean }) {
+export default function Figure({ side, kind, color, r, cast, top }: { side: 1 | 2 | 3; kind: string; color: string; r: number; cast: Cast; top?: boolean }) {
   const s = r / 10, animal = cast.as?.[side + kind] ?? cast.as?.[kind], ink = inkOn(color);
   if (top) return (
     <g>
       {cast.style === "shogi" ? <text y={5.6} textAnchor="middle" fontSize={12} fontWeight={700} fill={kind.includes("+") ? "#c0301f" : "#1d1410"} fontFamily={CJK}>{KANJI[kind]}</text>
-        : cast.style === "xiangqi" ? <><circle r={10.4} fill="#f6e3b8" /><circle r={8.6} fill="none" stroke={color} strokeWidth={0.9} /><text y={4.4} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={color} fontFamily={CJK}>{HANZI[kind][side - 1]}</text></>
+        : cast.style === "xiangqi" ? <><circle r={10.4} fill="#f6e3b8" /><circle r={8.6} fill="none" stroke={color} strokeWidth={0.9} /><text y={4.4} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={color} fontFamily={CJK}>{HANZI[kind][side === 1 ? 0 : 1]}</text></>
         : animal ? <><circle r={10.4} fill={color} /><circle r={9.3} fill="none" stroke={ink} strokeOpacity={0.4} strokeWidth={0.7} /><g transform="scale(.94)">{ANIMALS[animal]}</g></>
         : <><circle r={10.4} fill={color} /><circle r={8.4} fill="none" stroke={ink} strokeOpacity={0.6} strokeWidth={0.9} /><path d="M0-8.4v16.8M-8.4 0h16.8" stroke={ink} strokeOpacity={0.4} strokeWidth={1.4} /><circle r={2.8} fill={ink} fillOpacity={0.85} /></>}
     </g>
   );
+  if (side === 3 || cast.style === "tile") return <g transform={`scale(${s})`}><rect x={-9.8} y={-8.6} width={19.6} height={19.6} rx={1.6} fill="#0005" /><rect x={-9.8} y={-9.8} width={19.6} height={19.6} rx={1.6} fill={color} /><rect x={-6.6} y={-6.6} width={13.2} height={13.2} rx={1.2} fill="none" stroke={ink} strokeOpacity={0.35} strokeWidth={1} /></g>;
+  if (cast.style === "mark") return <g transform={`scale(${s})`} fill="none" stroke={color} strokeWidth={3.8} strokeLinecap="round">{side === 1 ? <path d="M-6.4-6.4 6.4 6.4M6.4-6.4-6.4 6.4" /> : <circle r={7} />}</g>;
+  if (cast.style === "match") return <g transform={`scale(${s})`}><rect x={-1.8} y={-12} width={3.6} height={27} fill="#f0c98a" /><ellipse cy={-13} rx={3.4} ry={4.6} fill="#c9402b" /></g>;
+  if (cast.style === "peg") return <g transform={`scale(${s})`}><ellipse cx={1} cy={2.4} rx={6.6} ry={6} fill="#0005" /><circle r={6.4} fill={color} /><circle cx={-2} cy={-2.2} r={1.9} fill="#fff" fillOpacity={0.6} /></g>;
   if (animal) return (
     <g transform={`scale(${s})`}>
       <ellipse cy={3} rx={10.4} ry={9.6} fill="#0004" /><circle r={10.4} fill={color} /><circle r={9} fill="none" stroke={ink} strokeOpacity={0.35} strokeWidth={0.7} />
@@ -84,7 +89,7 @@ export default function Figure({ side, kind, color, r, cast, top }: { side: 1 | 
   if (cast.style === "xiangqi") return (
     <g transform={`scale(${s})`}>
       <circle cy={1.2} r={10.4} fill="#0004" /><circle r={10.4} fill="#c99a55" /><circle cy={-0.5} r={9.6} fill="#f6e3b8" /><circle cy={-0.5} r={8} fill="none" stroke={color} strokeWidth={0.8} />
-      <text y={3.6} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={color} className="glyph">{HANZI[kind][side - 1]}</text>
+      <text y={3.6} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={color} className="glyph">{HANZI[kind][side === 1 ? 0 : 1]}</text>
     </g>
   );
   if (cast.style === "shogi") return (
