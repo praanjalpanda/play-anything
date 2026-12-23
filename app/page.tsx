@@ -28,7 +28,7 @@ const SHELVES: { id: Shelf; label: string; icon: SpriteName; color: string }[] =
 
 const STEPS: { icon: SpriteName; title: string; text: string }[] = [
   { icon: "dice", title: "Pick a game", text: "Quick duels for two, or a full party night for twenty." },
-  { icon: "pin", title: "Share one screen", text: "Take turns on the same device. Secret roles are shown to one player at a time." },
+  { icon: "pin", title: "Share one screen", text: "Take turns on the same device, or play the computer. Secret roles are shown to one player at a time." },
   { icon: "trophy", title: "Stack XP", text: "Every finished game earns XP, levels you up and unlocks trophies." },
 ];
 
@@ -98,7 +98,7 @@ export default function Home() {
             <span aria-hidden>anything</span>
             <span aria-hidden><Sprite name="crown" size={100} /> together</span>
           </h1>
-          <p>{games.length} board, card and party games for everyone in the room. One screen, no downloads.</p>
+          <p>{games.length} board, card and party games for everyone in the room, or just you against the computer. One screen, no downloads.</p>
           <div className="hero-actions">
             <a href="#games" className="btn primary xl">Browse games</a>
             <button className="xl" onClick={surprise} disabled={!!lit || !shown.length}>

@@ -71,7 +71,8 @@ const pallanguzhi: SowGame = { n: 7, seeds: 5, stores: true, legal: (s) => full(
     took = h.sweep((next + 1) % 14, 14 + me);
     break;
   }
-  const q: Sow = { ...s, holes: h.holes, log: h.log, turn: other(me), note: [took && `Captured ${took}.`, fours && `${fours} pit${fours > 1 ? "s" : ""} reached four and went to the owner.`].filter(Boolean).join(" ") };
+  const q: Sow = { ...s, holes: h.holes, log: h.log, turn: other(me), note: [took && `Captured ${took}.`, fours && `${fours} pit${fours > 1 ? "s" : ""} reached four and went to the owner.`].filter(Boolean).join(" "), idle: took || fours ? 0 : s.idle + 1 };
+  if (q.idle > 60) return { ...clear(pallanguzhi, q), note: "Thirty turns each with no capture. Everyone keeps their own side." };
   return full(7, q, q.turn).length ? q : clear(pallanguzhi, q);
 } };
 

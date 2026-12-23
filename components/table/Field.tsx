@@ -119,11 +119,12 @@ export function Roster({ rows, note, over, turns, turned, onNew, children }: { r
   );
 }
 
-export function Heads({ options, pick }: { options: number[]; pick: (n: number) => void }) {
+export function Heads({ options, pick, children }: { options: number[]; pick: (n: number) => void; children?: ReactNode }) {
   return (
     <div className="seats">
       <p className="call over">How many players?</p>
       <div className="row">{options.map((n) => <button key={n} className="primary xl" onClick={() => { feedback("small", sfx.place); pick(n); }}>{n}</button>)}</div>
+      {children}
     </div>
   );
 }

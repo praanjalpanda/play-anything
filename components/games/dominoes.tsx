@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Bot, useRival } from "@/components/Rivals";
+import { dominoMove } from "@/lib/bot/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
@@ -20,7 +22,7 @@ const Half = ({ n }: { n: number }) => (
 );
 
 export default function Dominoes() {
-  const [s, setS] = useState<St | null>(null);
+  const [s, setS] = useState<St | null>(null), { level } = useRival("dominoes");
   if (!s)
     return (
       <div className="box" style={{ textAlign: "center" }}>
@@ -29,7 +31,7 @@ export default function Dominoes() {
       </div>
     );
 
-  const ends = s.line.length ? [s.line[0][0], s.line[s.line.length - 1][1]] : null;
+  const ends: Tile | null = s.line.length ? [s.line[0][0], s.line[s.line.length - 1][1]] : null, bot = level > 0 && s.turn === 1 && s.winner === -1;
   const fits = (t: Tile) => !ends || t.includes(ends[0]) || t.includes(ends[1]);
   const hand = s.hands[s.turn];
 
@@ -41,7 +43,7 @@ export default function Dominoes() {
     else line.push(t[0] === ends[1] ? t : [t[1], t[0]]);
     const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, k) => k !== i) : h));
     if (!hands[s.turn].length) {
-      finish("dominoes", "win");
+      finish("dominoes", bot ? "loss" : "win");
       return setS({ ...s, hands, line, winner: s.turn });
     }
     feedback("small", sfx.place);
@@ -63,7 +65,7 @@ export default function Dominoes() {
       if (passes >= 2) {
         const [a, b] = s.hands.map(pips);
         const winner = a === b ? -2 : a < b ? 0 : 1;
-        finish("dominoes", winner === -2 ? "draw" : "win");
+        finish("dominoes", winner === -2 ? "draw" : level && winner ? "loss" : "win");
         return setS({ ...s, passes, winner });
       }
       return setS({ ...s, passes, turn: 1 - s.turn, shown: false, note: `Player ${s.turn + 1} passed.` });
@@ -88,7 +90,13 @@ export default function Dominoes() {
       </div>
       {s.winner !== -1 ? (
         <div className="row"><button className="primary xl" onClick={() => setS(deal())}>Deal again</button></div>
-      ) : !s.shown ? (
+      ) : bot ? (
+        <div className="box" style={{ textAlign: "center" }}>
+          <p className="kicker">Player 2 is playing…</p>
+          <div className="dom-hand">{s.hands[0].map((t) => <span key={t.join("-")} className="dom"><Half n={t[0]} /><Half n={t[1]} /></span>)}</div>
+          <Bot on step={s} act={() => { const m = dominoMove(hand, ends); if (m) place(m.i, m.side); else draw(); }} />
+        </div>
+      ) : !s.shown && !level ? (
         <div className="box" style={{ textAlign: "center" }}>
           <p className="huge">PASS TO PLAYER {s.turn + 1}</p>
           {s.note && !s.note.startsWith("pick:") && <p className="muted">{s.note}</p>}

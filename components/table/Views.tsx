@@ -18,9 +18,9 @@ const onPhone = (f: () => void) => { const m = matchMedia(PHONE); m.addEventList
 // A long board lies across a wide screen, but stands on end on a phone. Its bottom edge goes to the right.
 export const useTall = (w: number, h: number) => useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false) && w > h * 1.5;
 
-// True while the far side's player should be looking at the board from their end. Waits for the move to finish first.
-export function useTurned(far: boolean, wait = 500) {
-  const { flat, spin } = useSave(), want = spin && far, pause = flat ? 450 : wait;
+// True while the far side's player should be looking at the board from their end. fixed is for playing the computer, when the board always faces the person. Waits for the move to finish first.
+export function useTurned(far: boolean, wait = 500, fixed?: boolean) {
+  const { flat, spin } = useSave(), want = fixed ?? (spin && far), pause = flat ? 450 : wait;
   const [turned, setTurned] = useState(want);
   useEffect(() => {
     const t = setTimeout(() => setTurned(want), pause);

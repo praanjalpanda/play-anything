@@ -5,6 +5,8 @@ import { feedback, finish, sfx } from "@/lib/arcade";
 import { beginRace, HOUNDS, raceRules, RACES, seatsFor, type Cell, type RaceState } from "@/lib/table/race";
 import Field, { Heads, Roster, SEATS, useThrow, type Pt, type Shape } from "@/components/table/Field";
 import { LOOKS, type LookName } from "@/components/table/looks";
+import Rivals, { useRival, useTurn } from "@/components/Rivals";
+import { raceMove } from "@/lib/bot/dice";
 
 const NAMES = SEATS.map((s) => s[0]);
 type Skin = { look: LookName; shape: Shape; r: number; cell?: (key: string, x: number, y: number, tint?: string) => ReactNode; under?: (at: (c: Cell) => Pt, seat: (s: number) => string) => ReactNode; over?: (at: (c: Cell) => Pt) => ReactNode; names?: string[]; tint?: boolean };
@@ -81,6 +83,7 @@ function RaceBoard({ id }: { id: string }) {
   const [dice, setDice] = useState({ kind: cfg.dice, values: cfg.idle, roll: 0 });
   const [rolling, cast] = useThrow();
   const count = s?.pos.length ?? 4, seats = seatsFor(count), R = raceRules(cfg, count, names);
+  const rival = useRival(id), bot = !!rival.level && !!s && s.winner < 0 && s.turn > 0, trip = Math.max(0, ...Object.values(s?.trail ?? {}).map((t) => t.length));
   const at = ([r, c]: Cell): Pt => [(c + cfg.pad + 0.5) * 10, (r + cfg.pad + 0.5) * 10], w = (cfg.size[1] + 2 * cfg.pad) * 10, h = (cfg.size[0] + 2 * cfg.pad) * 10;
 
   // empty seats borrow the colours nobody is using
@@ -96,38 +99,41 @@ function RaceBoard({ id }: { id: string }) {
   });
   const picture = <>{skin.under?.(at, hue)}{cells}{skin.over?.(at)}</>;
 
-  if (!s) return <><Field key={s ? count : 0} look={LOOKS[skin.look]} w={w} h={h} art={picture} dice={dice} tokens={[]} /><Heads options={cfg.players} pick={(n) => setS(beginRace(cfg, n))} /></>;
-
-  const can = rolling ? [] : R.movable(s);
   const doRoll = () => {
-    const roll = cfg.roll();
+    const roll = cfg.roll(), now = s!;
     setDice({ ...dice, values: roll.faces, roll: dice.roll + 1 });
-    cast(() => { const q = R.throwIt(s, roll); feedback("small", q.roll ? sfx.place : sfx.down); setS(q); });
+    cast(() => { const q = R.throwIt(now, roll); feedback("small", q.roll ? sfx.place : sfx.down); setS(q); });
   };
   const move = (k: number) => {
-    const { hit, ...q } = R.move(s, k);
+    const { hit, ...q } = R.move(s!, k), me = s!.turn;
     setS(q);
-    if (q.winner >= 0) return finish(id, "win");
-    const home = q.pos[s.turn].filter((i) => i >= R.L).length > s.pos[s.turn].filter((i) => i >= R.L).length;
+    if (q.winner >= 0) return finish(id, bot ? "loss" : "win");
+    const home = q.pos[me].filter((i) => i >= R.L).length > s!.pos[me].filter((i) => i >= R.L).length;
     feedback(hit || home ? "medium" : "small", hit ? sfx.down : home ? sfx.score : sfx.place, home ? "Home" : undefined);
   };
+  useTurn(bot && !rolling, s, () => (s!.roll ? move(raceMove(cfg, R, s!)) : doRoll()), 700 + trip * 140);
+
+  if (!s) return <><Field key={s ? count : 0} look={LOOKS[skin.look]} w={w} h={h} art={picture} dice={dice} tokens={[]} /><Heads options={cfg.players} pick={(n) => setS(beginRace(cfg, n))}><Rivals id={id} /></Heads></>;
+
+  const can = rolling ? [] : R.movable(s);
   const crowd = new Map<string, string[]>();
   s.pos.forEach((pp, p) => pp.forEach((i, k) => { if (i >= 0 && i < R.L) { const key = R.paths[p][i].join(); crowd.set(key, [...(crowd.get(key) ?? []), `${p}-${k}`]); } }));
   const tokens = s.pos.flatMap((pp, p) => pp.map((i, k) => {
-    const tid = `${p}-${k}`, here = i >= 0 && i < R.L ? crowd.get(R.paths[p][i].join())! : [], n = here.indexOf(tid), live = p === s.turn && can.includes(k);
+    const tid = `${p}-${k}`, here = i >= 0 && i < R.L ? crowd.get(R.paths[p][i].join())! : [], n = here.indexOf(tid), live = !bot && p === s.turn && can.includes(k);
     let [x, y] = at(i < 0 ? cfg.yard!(seats[p], k) : i >= R.L ? cfg.done(seats[p], k) : R.paths[p][i]), tall = 0;
     if (here.length > 1) { if (cfg.together) tall = n * 1.5; else { const a = (n / here.length) * Math.PI * 2 + 0.6; x += Math.cos(a) * 2.2; y += Math.sin(a) * 2.2; } }
     return { id: tid, at: [x, y] as Pt, y: tall, color: SEATS[p][1], shape: skin.shape, r: here.length > 1 && !cfg.together ? skin.r * 0.72 : skin.r, live, pick: () => move(k), label: `${names[p]} piece ${k + 1}`, path: s.trail[tid]?.filter((j) => j < R.L).map((j) => at(R.paths[p][j])) };
   }));
-  const say = s.roll && !rolling ? `Threw ${s.roll.text}` : "Your throw";
+  const say = s.roll && !rolling ? `Threw ${s.roll.text}` : bot ? "Computer" : "Your throw";
   return (
     <>
       <Field key={s ? count : 0} look={LOOKS[skin.look]} w={w} h={h} art={picture} dice={dice} tokens={tokens} />
-      <Roster onNew={() => setS(cfg.players.length === 1 ? beginRace(cfg, cfg.players[0]) : null)} over={s.winner >= 0} note={s.winner >= 0 ? `${names[s.winner]} win${/s$/.test(names[s.winner]) ? "" : "s"}!` : rolling ? "Throwing…" : s.note || (s.roll ? "Pick a glowing piece." : "")}
+      <Roster onNew={() => setS(cfg.players.length === 1 ? beginRace(cfg, cfg.players[0]) : null)} over={s.winner >= 0} note={s.winner >= 0 ? `${names[s.winner]} win${/s$/.test(names[s.winner]) ? "" : "s"}!` : rolling ? "Throwing…" : s.note || (s.roll && !bot ? "Pick a glowing piece." : "")}
         rows={s.pos.map((pp, p) => ({ name: names[p], color: SEATS[p][1], on: s.winner < 0 && s.turn === p, won: s.winner === p, say, info: `${pp.filter((i) => i >= R.L).length} of ${cfg.pieces} home` }))}>
         <div className="row">
-          <button className="primary xl" onClick={doRoll} disabled={rolling || !!s.roll || s.winner >= 0}>Throw</button>
+          <button className="primary xl" onClick={doRoll} disabled={rolling || bot || !!s.roll || s.winner >= 0}>Throw</button>
         </div>
+        <Rivals id={id} />
       </Roster>
     </>
   );

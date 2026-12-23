@@ -206,5 +206,10 @@ const FAMILIES: [Shelf, string][] = [
 const FAMILY = new Map(FAMILIES.flatMap(([shelf, ids]) => ids.split(" ").map((id): [string, Shelf] => [id, shelf])));
 export const shelfOf = (g: GameInfo): Shelf => FAMILY.get(g.id) ?? g.cat;
 
+// Three strengths where skill decides, one where dice or a shuffle do, none where the fun is other people
+const PEOPLE = "twenty-questions forbidden-words name-place-animal-thing antakshari peg-solitaire".split(" ");
+const BOTS = new Map(games.map((g): [string, 0 | 1 | 3] => [g.id, g.cat === "party" || PEOPLE.includes(g.id) ? 0 : g.cat === "race" || g.cat === "cards" ? 1 : 3]));
+export const botsFor = (id: string) => BOTS.get(id) ?? 0;
+
 export const playersLabel = (g: GameInfo) => (g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`);
 export const playersText = (g: GameInfo) => `${playersLabel(g)} player${g.max > 1 ? "s" : ""}`;

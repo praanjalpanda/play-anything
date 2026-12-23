@@ -5,26 +5,9 @@ import { feedback, finish, sfx } from "@/lib/arcade";
 import Field, { Roster, useThrow, type Pt, type Token, type Zone } from "@/components/table/Field";
 import { LOOKS } from "@/components/table/looks";
 import { useTurned } from "@/components/table/Views";
-
-// White runs 23 → 0, Black runs 0 → 23. A checker further down the list sits higher on its pile.
-const BAR = -1, OFF = 99;
-type Man = { id: number; side: 0 | 1; at: number };
-type S = { men: Man[]; turn: 0 | 1; dice: number[]; sel: number | null; winner: -1 | 0 | 1; note: string };
-const NAMES = ["White", "Black"];
-const start = (): S => {
-  const men = ([[0, 23, 2], [0, 12, 5], [0, 7, 3], [0, 5, 5], [1, 0, 2], [1, 11, 5], [1, 16, 3], [1, 18, 5]] as const).flatMap(([side, at, n]) => Array.from({ length: n }, () => ({ side, at })));
-  return { men: men.map((m, id) => ({ ...m, id })), turn: 0, dice: [], sel: null, winner: -1, note: "" };
-};
-const pile = (s: S, side: number, at: number) => s.men.filter((m) => m.side === side && m.at === at);
-
-function landing(s: S, from: number, d: number): number | null {
-  const me = s.turn, to = (from === BAR ? (me ? -1 : 24) : from) + (me ? d : -d), mine = s.men.filter((m) => m.side === me);
-  if (to >= 0 && to < 24) return pile(s, 1 - me, to).length < 2 ? to : null;
-  if (from === BAR || mine.some((m) => m.at === BAR || (m.at !== OFF && (me ? m.at < 18 : m.at > 5)))) return null;
-  return to === (me ? 24 : -1) || !mine.some((m) => m.at !== OFF && (me ? m.at < from : m.at > from)) ? OFF : null;
-}
-const options = (s: S, from: number) => [...new Set(s.dice)].flatMap((d) => { const to = landing(s, from, d); return to === null ? [] : [{ d, to }]; });
-const sources = (s: S) => (pile(s, s.turn, BAR).length ? [BAR] : [...new Set(s.men.filter((m) => m.side === s.turn && m.at !== OFF).map((m) => m.at))]).filter((at) => options(s, at).length);
+import Rivals, { useRival, useTurn } from "@/components/Rivals";
+import { tablaMove } from "@/lib/bot/dice";
+import { after, BAR, NAMES, OFF, options, pile, sources, start, type Board } from "@/lib/table/backgammon";
 
 const W = 170, H = 116, R = 4.6;
 const column = (i: number) => { const k = i > 11 ? i - 12 : 11 - i; return 5 + (k + 0.5) * 11 + (k > 5 ? 13 : 0); };
@@ -46,33 +29,32 @@ export default function Backgammon() {
   const [s, setS] = useState(start);
   const [dice, setDice] = useState({ kind: "d6" as const, values: [3, 5], roll: 0 });
   const [rolling, cast] = useThrow();
-  const opts = s.sel === null ? [] : options(s, s.sel), from = s.dice.length && !rolling ? sources(s) : [];
+  const rival = useRival("backgammon"), bot = rival.level > 0 && s.turn === 1 && s.winner < 0, opts = s.sel === null || bot ? [] : options(s, s.sel), from = s.dice.length && !rolling && !bot ? sources(s) : [];
 
   const roll = () => {
     const [a, b] = [0, 0].map(() => 1 + Math.floor(Math.random() * 6)), values = a === b ? [a, a, a, a] : [a, b];
     setDice({ ...dice, values, roll: dice.roll + 1 });
     cast(() => {
-      const q: S = { ...s, dice: values, sel: null, note: a === b ? `Double ${a}s. Four moves.` : "" };
+      const q: Board = { ...s, dice: values, sel: null, note: a === b ? `Double ${a}s. Four moves.` : "" };
       feedback("small", sfx.place);
       setS(sources(q).length ? { ...q, sel: pile(q, q.turn, BAR).length ? BAR : null } : { ...q, dice: [], turn: s.turn ? 0 : 1, note: `${NAMES[s.turn]} can't move.` });
     });
   };
-  const move = (to: number, d: number) => {
-    const me = s.turn, man = pile(s, me, s.sel!).at(-1)!, hit = to !== OFF && pile(s, 1 - me, to).length === 1;
-    const men = [...s.men.filter((m) => m !== man).map((m) => (hit && m.side !== me && m.at === to ? { ...m, at: BAR } : m)), { ...man, at: to }], left = [...s.dice];
-    left.splice(left.indexOf(d), 1);
-    const q: S = { ...s, men, dice: left, sel: null, note: hit ? `${NAMES[me]} hits.` : "" };
-    if (pile(q, me, OFF).length === 15) { setS({ ...q, dice: [], winner: me, note: "" }); return finish("backgammon", "win"); }
+  const move = (to: number, d: number, at = s.sel!) => {
+    const me = s.turn, q = after({ ...s, sel: at }, to, d), left = q.dice, hit = !!q.note;
+    if (pile(q, me, OFF).length === 15) { setS({ ...q, dice: [], winner: me, note: "" }); return finish("backgammon", bot ? "loss" : "win"); }
     feedback(hit ? "medium" : "small", hit ? sfx.down : to === OFF ? sfx.score : sfx.place);
     if (left.length && sources(q).length) return setS({ ...q, sel: pile(q, me, BAR).length ? BAR : null });
     setS({ ...q, dice: [], turn: me ? 0 : 1, note: left.length ? `${q.note} No moves left.`.trim() : q.note });
   };
 
-  const turned = useTurned((s.winner >= 0 ? s.winner : s.turn) === 1);
+  useTurn(bot && !rolling, s, () => { if (!s.dice.length) return roll(); const m = tablaMove(s); move(m.to, m.d, m.from); }, s.dice.length ? 650 : 900);
+
+  const turned = useTurned((s.winner >= 0 ? s.winner : s.turn) === 1, 500, rival.level ? false : undefined);
   const look = LOOKS.tabla, colors = [look.a, look.b];
   const tokens = s.men.map((m): Token => {
     const stack = pile(s, m.side, m.at), k = stack.indexOf(m), [at, y] = spot(m.side, m.at, k, stack.length), top = m.side === s.turn && k === stack.length - 1;
-    return { id: String(m.id), at, y, color: colors[m.side], shape: "disc", r: R, live: top && (s.sel === null ? from.includes(m.at) : s.sel === m.at) };
+    return { id: String(m.id), at, y, color: colors[m.side], shape: "disc", r: R, live: top && !bot && (s.sel === null ? from.includes(m.at) : s.sel === m.at) };
   }).sort((a, b) => +a.id - +b.id);
   const zones = [...Array.from({ length: 24 }, (_, i) => i), BAR, OFF].map((at): Zone => {
     const aim = opts.find((o) => o.to === at), mine = pile(s, s.turn, at), side = at === BAR || at === OFF ? s.turn : pile(s, 1, at).length ? 1 : 0, n = pile(s, side, at).length;
@@ -82,11 +64,12 @@ export default function Backgammon() {
   return (
     <>
       <Field turned={turned} look={look} w={W} h={H} art={ART} tokens={tokens} zones={zones} dice={{ ...dice, spent: rolling || !s.dice.length ? 0 : dice.values.length - s.dice.length }} />
-      <Roster turns turned={turned} onNew={() => setS(start())} over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
-        rows={[1, 0].map((p) => ({ name: NAMES[p], color: colors[p], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: s.dice.length ? `Moves left: ${s.dice.join(", ")}` : "Your roll", info: `${pile(s, p, OFF).length} of 15 off${pile(s, p, BAR).length ? ` · ${pile(s, p, BAR).length} on the bar` : ""}` }))}>
+      <Roster turns={!rival.level} turned={turned} onNew={() => setS(start())} over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note || (s.dice.length ? (bot ? "" : s.sel === null ? "Pick a glowing checker." : "Now pick where it lands.") : "")}
+        rows={[1, 0].map((p) => ({ name: NAMES[p], color: colors[p], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: s.dice.length ? `Moves left: ${s.dice.join(", ")}` : bot ? "Computer" : "Your roll", info: `${pile(s, p, OFF).length} of 15 off${pile(s, p, BAR).length ? ` · ${pile(s, p, BAR).length} on the bar` : ""}` }))}>
         <div className="row">
-          <button className="primary xl" onClick={roll} disabled={rolling || !!s.dice.length || s.winner >= 0}>Roll</button>
+          <button className="primary xl" onClick={roll} disabled={rolling || bot || !!s.dice.length || s.winner >= 0}>Roll</button>
         </div>
+        <Rivals id="backgammon" />
       </Roster>
     </>
   );

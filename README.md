@@ -2,6 +2,8 @@
 
 Party and board games you play on one device. Open the site, pick a game, play. Group games use pass-and-play: each player takes the phone to see their secret card.
 
+On your own? Most games have a computer opponent: easy, medium and tough where skill decides, and a single one where dice or a shuffle do. They live in `lib/bot`, and `botsFor` in `lib/games.ts` says which games have them.
+
 ## Games
 
 There are 147 games. The number in brackets is how many people can play.
@@ -85,6 +87,8 @@ For a two-player board game:
 3. Add its entry to `lib/world.ts`.
 
 For anything else, add a component in `components/games/`, map its id in `components/games/index.ts` and add its entry to `lib/games.ts`.
+
+A board game gets its three bots for free. If they play it badly, give it its own scoring in `lib/bot/table.ts`.
 
 Every game also needs a few lines in `lib/history.ts`. The ⓘ button on its page shows them with the rules.
 

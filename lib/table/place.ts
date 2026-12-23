@@ -4,7 +4,7 @@ import type { Table } from "./jumpers";
 const step = (p: Pos, m: Move): Pos => { const b = [...p.b]; b[m.to] = b[m.from]; b[m.from] = ""; return { ...p, b, last: m, ply: p.ply + 1, quiet: p.quiet + 1, note: "" }; };
 const put = (p: Pos, m: Move): Pos => { const b = [...p.b], hand: [number, number] = [...p.hand]; b[m.to] = String(p.turn); if (hand[p.turn - 1]) hand[p.turn - 1]--; return { ...p, b, hand, last: m, ply: p.ply + 1, quiet: 0, note: "" }; };
 const spots = (p: Pos): Move[] => p.b.flatMap((c, i) => (c ? [] : [{ from: -1, to: i }]));
-const windows = (rows: Row[], n: number) => rows.flatMap(({ p }) => Array.from({ length: Math.max(0, p.length - n + 1) }, (_, i) => p.slice(i, i + n)));
+export const windows = (rows: Row[], n: number) => rows.flatMap(({ p }) => Array.from({ length: Math.max(0, p.length - n + 1) }, (_, i) => p.slice(i, i + n)));
 
 type MillCfg = {
   geo: Geo; lines?: number[][]; men: number; mode: "mill" | "line" | "block"; fly?: "three" | "always"; start?: string[]; sides?: [string, string];

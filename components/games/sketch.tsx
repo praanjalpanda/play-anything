@@ -3,7 +3,9 @@
 import { useRef, useState, type PointerEvent } from "react";
 import TimedTeams from "@/components/kit/TimedTeams";
 import { Gate } from "@/components/kit/cards";
+import { useBot } from "@/components/Rivals";
 import { feedback, finish, sfx } from "@/lib/arcade";
+import { drawLine, near, seedSpots, spotAt, type Pt, type Sprouts as Sheet } from "@/lib/sprouts";
 
 const INKS = ["#1a1030", "#ff3d8b", "#22d3ee", "#ffc93c", "#16a34a", "#ffffff"];
 
@@ -103,66 +105,40 @@ export function SketchTelephone() {
   );
 }
 
-type Pt = [number, number];
-const segX = (a: Pt, b: Pt, c: Pt, d: Pt) => {
-  const o = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
-};
-// segments that share a spot touch there without crossing
-const crosses = (a: Pt, b: Pt, c: Pt, d: Pt) => a !== c && a !== d && b !== c && b !== d && segX(a, b, c, d);
-const near = (a: Pt, b: Pt, r: number) => Math.hypot(a[0] - b[0], a[1] - b[1]) < r;
-
 export function Sprouts() {
-  const fresh = (n: number) => ({ spots: Array.from({ length: n }, (_, k) => ({ p: [20 + (60 * k) / Math.max(1, n - 1), 31 + (k % 2 ? 10 : -10)] as Pt, deg: 0 })), curves: [] as Pt[][], turn: 1, note: "", winner: 0 });
-  const [g, setG] = useState<ReturnType<typeof fresh> | null>(null);
+  const [g, setG] = useState<Sheet | null>(null);
   const [live, setLive] = useState<Pt[]>([]);
   const svg = useRef<SVGSVGElement>(null);
+  const concede = () => { finish("sprouts", bot.level && g!.turn === bot.me ? "loss" : "win"); setG({ ...g!, winner: 3 - g!.turn }); };
+  const bot = useBot<Sheet | null, Pt[]>({ id: "sprouts", state: g, side: (g?.turn ?? 1) as 1 | 2, over: !g || !!g.winner, act: (l) => { if (!l) return concede(); feedback("small", sfx.place); setG(drawLine(g!, l) as Sheet); } });
   if (!g)
     return (
       <div className="box" style={{ textAlign: "center" }}>
         <p className="huge">HOW MANY SPOTS?</p>
-        <div className="row">{[2, 3, 4, 5].map((n) => <button key={n} className="primary xl" onClick={() => setG(fresh(n))}>{n}</button>)}</div>
+        <div className="row">{[2, 3, 4, 5].map((n) => <button key={n} className="primary xl" onClick={() => setG(seedSpots(n))}>{n}</button>)}</div>
       </div>
     );
   const at = (e: PointerEvent<SVGSVGElement>): Pt => {
     const r = svg.current!.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 62];
   };
-  const spotAt = (p: Pt) => g.spots.findIndex((s) => near(s.p, p, 3.5));
-
   const finishCurve = () => {
     const pts = live;
     setLive([]);
     if (pts.length < 3) return;
-    const a = spotAt(pts[0]), b = spotAt(pts[pts.length - 1]);
-    const bad = (note: string) => setG({ ...g, note });
-    if (a < 0 || b < 0) return bad("Start and end on a spot.");
-    if (a === b ? g.spots[a].deg > 1 : g.spots[a].deg > 2 || g.spots[b].deg > 2) return bad("A spot can only have three lines.");
-    // slow drags leave many points on top of the end spots, so drop those and join to the spot centres
-    let from = 1, to = pts.length;
-    while (from < to && near(pts[from], g.spots[a].p, 2.5)) from++;
-    while (to > from && near(pts[to - 1], g.spots[b].p, 2.5)) to--;
-    const mid = pts.slice(from, to);
-    if (!mid.length) return bad("Draw a longer line.");
-    if (mid.some((p) => g.spots.some((s) => near(s.p, p, 2.5)))) return bad("Lines can't pass through a spot.");
-    const line = [g.spots[a].p, ...mid, g.spots[b].p];
-    for (let i = 0; i < line.length - 1; i++) {
-      for (const c of g.curves) for (let j = 0; j < c.length - 1; j++) if (crosses(line[i], line[i + 1], c[j], c[j + 1])) return bad("Lines can't cross.");
-      for (let j = i + 2; j < line.length - 1; j++) if (crosses(line[i], line[i + 1], line[j], line[j + 1])) return bad("A line can't cross itself.");
-    }
-    const spots = g.spots.map((s, k) => ({ ...s, deg: s.deg + (k === a ? 1 : 0) + (k === b ? 1 : 0) }));
-    spots.push({ p: line[Math.floor(line.length / 2)], deg: 2 });
+    const q = drawLine(g, pts);
+    if (typeof q === "string") return setG({ ...g, note: q });
     feedback("small", sfx.place);
-    setG({ ...g, spots, curves: [...g.curves, line], turn: 3 - g.turn, note: "" });
+    setG(q);
   };
   const name = (p: number) => (p === 1 ? <span className="pk">PINK</span> : <span className="cy">CYAN</span>);
 
   return (
     <>
-      <p className="status">{g.winner ? <>{name(g.winner)} WINS!</> : <>{name(g.turn)} TO DRAW · {g.spots.filter((s) => s.deg < 3).length} spots alive</>}</p>
+      <p className="status">{g.winner ? <>{name(g.winner)} WINS!</> : <>{name(g.turn)} {bot.mine ? "IS THINKING" : "TO DRAW"} · {g.spots.filter((s) => s.deg < 3).length} spots alive</>}</p>
       {g.note && <p className="muted" style={{ textAlign: "center" }}>{g.note}</p>}
       <svg ref={svg} className="sprouts" viewBox="0 0 100 62"
-        onPointerDown={(e) => { if (g.winner) return; e.currentTarget.setPointerCapture(e.pointerId); const p = at(e); if (spotAt(p) >= 0) setLive([g.spots[spotAt(p)].p, p]); }}
+        onPointerDown={(e) => { if (g.winner || bot.mine) return; e.currentTarget.setPointerCapture(e.pointerId); const p = at(e); if (spotAt(g, p) >= 0) setLive([g.spots[spotAt(g, p)].p, p]); }}
         onPointerMove={(e) => { if (!live.length) return; const p = at(e); if (!near(p, live[live.length - 1], 0.8)) setLive([...live, p]); }}
         onPointerUp={finishCurve}>
         {g.curves.map((c, k) => <polyline key={k} points={c.map((p) => p.join(",")).join(" ")} className="sprout-line" />)}
@@ -170,7 +146,7 @@ export function Sprouts() {
         {g.spots.map((s, k) => <circle key={k} cx={s.p[0]} cy={s.p[1]} r={1.8} className={`sprout-spot ${s.deg >= 3 ? "dead" : ""}`} />)}
       </svg>
       <div className="row">
-        {!g.winner && <button onClick={() => { finish("sprouts", "win"); setG({ ...g, winner: 3 - g.turn }); }}>{g.turn === 1 ? "Pink" : "Cyan"} can&apos;t move: concede</button>}
+        {!g.winner && !bot.mine && <button onClick={concede}>{g.turn === 1 ? "Pink" : "Cyan"} can&apos;t move: concede</button>}
         <button onClick={() => setG(null)}>↻ New game</button>
       </div>
       <p className="muted" style={{ textAlign: "center" }}>Drag from a spot to a spot. Each new line gets a new spot in its middle. A spot holds three lines at most. The last player able to move wins.</p>

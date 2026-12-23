@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { clock, shuffle, useCountdown } from "@/lib/timer";
+import { Bot, useRival } from "@/components/Rivals";
+import { chainWord, hangLetter, knows } from "@/lib/bot/words";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -208,7 +210,7 @@ export function WordChain() {
   const [turn, setTurn] = useState(0);
   const [used, setUsed] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""), { level } = useRival("word-chain"), bot = level > 0 && alive[turn] > 0;
   const need = used.length ? used[used.length - 1].slice(-1) : "";
   const winner = players && alive.length === 1 ? alive[0] : -1;
 
@@ -222,19 +224,20 @@ export function WordChain() {
 
   const out = () => {
     stop();
-    const rest = alive.filter((p) => p !== alive[turn]);
+    // once the person is out there is nobody left to watch the computers finish
+    const rest = level && !alive[turn] ? [alive[(turn + 1) % alive.length]] : alive.filter((p) => p !== alive[turn]);
     setAlive(rest);
     setError("");
     feedback("medium", sfx.down);
-    if (rest.length === 1) finish("word-chain", "win");
+    if (rest.length === 1) finish("word-chain", level && rest[0] ? "loss" : "win");
     else {
       setTurn(turn % rest.length);
       start(15);
     }
   };
 
-  const submit = () => {
-    const w = draft.trim().toLowerCase();
+  const submit = (typed = draft) => {
+    const w = typed.trim().toLowerCase();
     setDraft("");
     if (!/^[a-z]{2,}$/.test(w)) return setError("letters only, at least 2");
     if (need && w[0] !== need) return setError(`must start with ${need.toUpperCase()}`);
@@ -276,11 +279,12 @@ export function WordChain() {
       <p className="kicker">Player {alive[turn] + 1}&apos;s turn · {alive.length} left</p>
       <p className="letter-roll">{need ? need.toUpperCase() : "ANY"}</p>
       <div className="timer"><div style={{ width: `${(left / 15) * 100}%` }} /></div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <Bot on={bot} step={used.length * 10 + alive.length} wait={1400} act={() => { const w = chainWord(need, used, level); if (w) submit(w); else out(); }} />
+      {bot ? <p className="status">Player {alive[turn] + 1} is thinking…</p> : <form className="row" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label>Word <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus autoComplete="off" /></label>
         <button type="submit" className="primary">Play</button>
         <button type="button" onClick={out}>Give up</button>
-      </form>
+      </form>}
       {error && <p className="pk">{error}</p>}
       <p className="muted">{used.slice(-6).join(" → ") || "First word can start with anything."}</p>
     </div>
@@ -292,7 +296,7 @@ const HANG_WORDS = ["galaxy", "biryani", "keyboard", "elephant", "monsoon", "foo
 export function Hangman() {
   const [word, setWord] = useState("");
   const [draft, setDraft] = useState("");
-  const [guessed, setGuessed] = useState<string[]>([]);
+  const [guessed, setGuessed] = useState<string[]>([]), [typed, setTyped] = useState(false), { level } = useRival("hangman"), bot = level > 0 && typed;
   const misses = guessed.filter((l) => !word.includes(l)).length;
   const solved = !!word && [...word].every((l) => guessed.includes(l));
   const lost = misses >= 6;
@@ -303,13 +307,14 @@ export function Hangman() {
     setGuessed(next);
     const nowSolved = [...word].every((c) => next.includes(c));
     const nowLost = next.filter((c) => !word.includes(c)).length >= 6;
-    if (nowSolved) finish("hangman", "win");
-    else if (nowLost) finish("hangman", "done");
+    if (nowSolved) finish("hangman", bot ? "loss" : "win");
+    else if (nowLost) finish("hangman", bot ? "win" : "done");
     else if (word.includes(l)) feedback("small", sfx.score);
     else feedback("small", sfx.down);
   };
 
-  const begin = (w: string) => {
+  const begin = (w: string, mine = false) => {
+    setTyped(mine);
     setWord(w.toUpperCase());
     setGuessed([]);
     setDraft("");
@@ -318,8 +323,8 @@ export function Hangman() {
   if (!word)
     return (
       <div className="box">
-        <p>Player 1 types a secret word while Player 2 looks away, or let the game pick one.</p>
-        <form className="row" style={{ justifyContent: "flex-start" }} onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z]{3,15}$/.test(draft)) begin(draft); }}>
+        <p>{level ? "Type a word for the computer to guess, or take a random word and guess it yourself." : "Player 1 types a secret word while Player 2 looks away, or let the game pick one."}</p>
+        <form className="row" style={{ justifyContent: "flex-start" }} onSubmit={(e) => { e.preventDefault(); if (/^[a-zA-Z]{3,15}$/.test(draft)) begin(draft, true); }}>
           <label>Secret word <input type="password" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" /></label>
           <button type="submit" disabled={!/^[a-zA-Z]{3,15}$/.test(draft)}>Set word</button>
         </form>
@@ -338,6 +343,7 @@ export function Hangman() {
         {misses > 4 && <path d="M80 72 L68 90" stroke="#fff" strokeWidth="4" strokeLinecap="round" />}
         {misses > 5 && <path d="M80 72 L92 90" stroke="#fff" strokeWidth="4" strokeLinecap="round" />}
       </svg>
+      <Bot on={bot && !solved && !lost} step={guessed.length} act={() => guess(hangLetter([...word].map((l) => (guessed.includes(l) ? l : null)), guessed, level))} />
       <p className="hang-word">{[...word].map((l, i) => <span key={i}>{guessed.includes(l) || lost ? l : "_"}</span>)}</p>
       <p className="status">{solved ? "SOLVED!" : lost ? "OUT OF GUESSES" : `${6 - misses} wrong guesses left`}</p>
       {solved || lost ? (
@@ -345,7 +351,7 @@ export function Hangman() {
       ) : (
         <div className="letters">
           {ABC.map((l) => (
-            <button key={l} disabled={guessed.includes(l)} className={guessed.includes(l) ? (word.includes(l) ? "hit" : "miss") : ""} onClick={() => guess(l)}>{l}</button>
+            <button key={l} disabled={guessed.includes(l) || bot} className={guessed.includes(l) ? (word.includes(l) ? "hit" : "miss") : ""} onClick={() => guess(l)}>{l}</button>
           ))}
         </div>
       )}
@@ -402,7 +408,7 @@ export function Trivia() {
   const [deck, setDeck] = useState<Q[]>([]);
   const [i, setI] = useState(0);
   const [scores, setScores] = useState<number[]>([]);
-  const [chosen, setChosen] = useState(-1);
+  const [chosen, setChosen] = useState(-1), { level } = useRival("trivia"), bot = level > 0 && players > 1 && i % players > 0;
   const rounds = players ? Math.min(10, Math.floor(QUESTIONS.length / players)) : 0;
   const total = rounds * players;
   const over = players > 0 && i >= total;
@@ -429,7 +435,7 @@ export function Trivia() {
   const next = () => {
     setChosen(-1);
     setI(i + 1);
-    if (i + 1 >= total) finish("trivia", players > 1 ? "win" : "done");
+    if (i + 1 >= total) finish("trivia", players < 2 ? "done" : level && scores[0] < Math.max(...scores) ? "loss" : "win");
   };
 
   if (!players)
@@ -468,10 +474,11 @@ export function Trivia() {
         <p key={i} className="prompt">{q.q}</p>
         <div className="answers">
           {q.a.map((a, k) => (
-            <button key={a} onClick={() => answer(k)} className={chosen < 0 ? "" : k === q.correct ? "hit" : k === chosen ? "miss" : ""}>{a}</button>
+            <button key={a} disabled={bot} onClick={() => answer(k)} className={chosen < 0 ? "" : k === q.correct ? "hit" : k === chosen ? "miss" : ""}>{a}</button>
           ))}
         </div>
-        {chosen >= 0 && <div className="row"><button className="primary xl" onClick={next}>Next ▶</button></div>}
+        <Bot on={bot} step={i * 2 + (chosen < 0 ? 0 : 1)} wait={1500} act={() => (chosen >= 0 ? next() : answer(knows(level) ? q.correct : (q.correct + 1 + Math.floor(Math.random() * 3)) % 4))} />
+        {chosen >= 0 && !bot && <div className="row"><button className="primary xl" onClick={next}>Next ▶</button></div>}
       </div>
     </>
   );

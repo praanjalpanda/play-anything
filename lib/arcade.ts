@@ -4,7 +4,7 @@ import type { SpriteName } from "@/lib/sprites";
 
 export type Save = {
   xp: number; wins: number; played: Record<string, number>; badges: string[];
-  muted: boolean; shake: number | null; reduceFlash: boolean; flat: boolean; spin: boolean;
+  muted: boolean; shake: number | null; reduceFlash: boolean; flat: boolean; spin: boolean; rival: 0 | 1 | 2 | 3; second: boolean;
 };
 export type Tier = "small" | "medium" | "large";
 type Fx =
@@ -14,7 +14,7 @@ type Fx =
 type Badge = { id: string; icon: SpriteName; name: string; hint: string; test: (s: Save) => boolean };
 
 const KEY = "play-anything:save";
-const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false, shake: null, reduceFlash: false, flat: false, spin: false };
+const fresh: Save = { xp: 0, wins: 0, played: {}, badges: [], muted: false, shake: null, reduceFlash: false, flat: false, spin: false, rival: 0, second: false };
 let save = fresh;
 let loaded = false;
 const saveSubs = new Set<() => void>();
@@ -67,7 +67,7 @@ const fx = (e: Fx) => fxSubs.forEach((f) => f(e));
 const toast = (icon: SpriteName, text: string) => fx({ kind: "toast", icon, text });
 
 export const toggleMute = () => write({ ...read(), muted: !read().muted });
-export const setSettings = (patch: Partial<Pick<Save, "shake" | "reduceFlash" | "flat" | "spin">>) => write({ ...read(), ...patch });
+export const setSettings = (patch: Partial<Pick<Save, "shake" | "reduceFlash" | "flat" | "spin" | "rival" | "second">>) => write({ ...read(), ...patch });
 export const settings = () => read();
 // null = follow the OS reduced-motion setting until the player picks a value
 export const shakeStrength = (s: Save) =>
@@ -108,9 +108,9 @@ export const sfx = {
   level: () => tone([523, 659, 784, 1047, 1319, 1568], 0.09, "triangle"),
 };
 
-export function finish(gameId: string, outcome: "win" | "draw" | "done") {
+export function finish(gameId: string, outcome: "win" | "draw" | "done" | "loss") {
   const cur = read();
-  const gain = outcome === "win" ? 50 : outcome === "draw" ? 25 : 40;
+  const gain = outcome === "win" ? 50 : outcome === "draw" ? 25 : outcome === "loss" ? 15 : 40;
   const next: Save = {
     ...cur,
     xp: cur.xp + gain,
@@ -121,8 +121,8 @@ export function finish(gameId: string, outcome: "win" | "draw" | "done") {
   next.badges = [...cur.badges, ...unlocked.map((b) => b.id)];
   write(next);
 
-  feedback(outcome === "win" ? "large" : "medium", sfx.win);
-  fx({ kind: "confetti", power: outcome === "win" ? 1 : 0.5 });
+  feedback(outcome === "win" ? "large" : "medium", outcome === "loss" ? sfx.down : sfx.win);
+  if (outcome !== "loss") fx({ kind: "confetti", power: outcome === "win" ? 1 : 0.5 });
   toast("bolt", `+${gain} XP`);
   if (levelOf(next.xp) > levelOf(cur.xp)) {
     setTimeout(() => {

@@ -6,6 +6,7 @@ import { beginTrack, GEESE, goose, HAZARDS, JUMPS, snakes, type Track } from "@/
 import Field, { Heads, Roster, SEATS, useThrow, type Pt, type Relief } from "@/components/table/Field";
 import { ANIMALS } from "@/components/table/Figure";
 import { LOOKS } from "@/components/table/looks";
+import Rivals, { useRival, useTurn } from "@/components/Rivals";
 
 type Setup = { id: string; look: keyof typeof LOOKS; w: number; h: number; dice: number; goal: number; at: (n: number, p: number) => Pt; art: React.ReactNode; relief?: Relief; slide?: (from: number) => Pt[]; play: (s: Track, dice: number[], names: string[]) => Track };
 const NAMES = SEATS.map((s) => s[0]);
@@ -13,20 +14,21 @@ const NAMES = SEATS.map((s) => s[0]);
 function TrackGame({ g }: { g: Setup }) {
   const [s, setS] = useState<Track | null>(null);
   const [dice, setDice] = useState({ kind: "d6" as const, values: Array(g.dice).fill(6) as number[], roll: 0 });
-  const [rolling, cast] = useThrow();
-  if (!s) return <><Field look={LOOKS[g.look]} w={g.w} h={g.h} art={g.art} relief={g.relief} dice={dice} tokens={[]} /><Heads options={[2, 3, 4]} pick={(n) => setS(beginTrack(n))} /></>;
-
+  const [rolling, cast] = useThrow(), rival = useRival(g.id), bot = !!rival.level && !!s && s.winner < 0 && s.turn > 0, trip = Math.max(0, ...Object.values(s?.trail ?? {}).map((t) => t.length));
   const roll = () => {
-    const values = dice.values.map(() => 1 + Math.floor(Math.random() * 6));
+    const values = dice.values.map(() => 1 + Math.floor(Math.random() * 6)), now = s!;
     setDice({ ...dice, values, roll: dice.roll + 1 });
     cast(() => {
-      const q = g.play(s, values, NAMES), me = s.turn, moved = q.pos[me] - s.pos[me];
+      const q = g.play(now, values, NAMES), me = now.turn, moved = q.pos[me] - now.pos[me];
       setS(q);
-      if (q.winner >= 0) finish(g.id, "win");
+      if (q.winner >= 0) finish(g.id, bot ? "loss" : "win");
       else if (q.slid[me]) feedback("medium", moved > 0 ? sfx.up : sfx.down);
       else feedback("small", sfx.place);
     });
   };
+  useTurn(bot && !rolling, s, roll, 800 + trip * 140);
+  if (!s) return <><Field look={LOOKS[g.look]} w={g.w} h={g.h} art={g.art} relief={g.relief} dice={dice} tokens={[]} /><Heads options={[2, 3, 4]} pick={(n) => setS(beginTrack(n))}><Rivals id={g.id} /></Heads></>;
+
   const crowd = (p: number): Pt => {
     const [x, y] = g.at(s.pos[p], p), here = s.pos.flatMap((q, i) => (q === s.pos[p] ? [i] : [])), k = here.indexOf(p);
     return !s.pos[p] || here.length < 2 ? [x, y] : [x + (k % 2 ? 2.2 : -2.2), y + (k > 1 ? 2.2 : here.length > 2 ? -2.2 : 0)];
@@ -38,10 +40,11 @@ function TrackGame({ g }: { g: Setup }) {
         return { id: String(p), at: crowd(p), color: SEATS[p][1], shape: "pawn" as const, r: 2.7, path: [...hops, ...ride], glide: ride.length ? hops.length : undefined };
       })} />
       <Roster onNew={() => setS(null)} over={s.winner >= 0} note={s.winner >= 0 ? `${NAMES[s.winner]} wins!` : rolling ? "Rolling…" : s.note}
-        rows={s.pos.map((n, p) => ({ name: NAMES[p], color: SEATS[p][1], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: "Your roll", info: n ? `On ${n}, ${g.goal - n} to go` : "At the start" }))}>
+        rows={s.pos.map((n, p) => ({ name: NAMES[p], color: SEATS[p][1], on: s.winner < 0 && s.turn === p, won: s.winner === p, say: bot ? "Computer" : "Your roll", info: n ? `On ${n}, ${g.goal - n} to go` : "At the start" }))}>
         <div className="row">
-          <button className="primary xl" onClick={roll} disabled={rolling || s.winner >= 0}>Roll</button>
+          <button className="primary xl" onClick={roll} disabled={rolling || bot || s.winner >= 0}>Roll</button>
         </div>
+        <Rivals id={g.id} />
       </Roster>
     </>
   );

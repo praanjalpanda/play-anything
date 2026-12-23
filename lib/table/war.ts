@@ -124,7 +124,11 @@ function warGame(cfg: WarCfg): Table {
     base.rows = base.rows.flatMap((r) => (r.k === "o" && r.p.length === h && r.p[0] % w > 0 && r.p[0] % w < w - 1 ? [{ ...r, p: r.p.slice(0, 5) }, { ...r, p: r.p.slice(5) }] : [r]));
     base.marks = [0, 7].map((y) => { const [x0, y0] = base.pts[y * w + 3]; return { d: `M${x0} ${y0}l20 20M${x0 + 20} ${y0}l-20 20` }; });
   }
-  return { geo: base, sides: cfg.sides, rules: { start: () => fresh([...start], { held: {} }), moves: legal, play } };
+  const quick: Table["quick"] = {
+    moves: (p) => (p.win ? [] : cfg.anti ? forced(p) : pseudo(p)), checked: (p) => checked(p.b, p.turn),
+    play: (p, m) => { const q = apply(p, m); return kind(p.b[m.to]) === R ? { ...q, win: p.turn } : cfg.anti && !q.b.some((c) => own(c) === q.turn) ? { ...q, win: q.turn } : q; },
+  };
+  return { geo: base, sides: cfg.sides, quick, rules: { start: () => fresh([...start], { held: {} }), moves: legal, play } };
 }
 
 const PAWN: Man = { walk: [[0, 1]], take: [[1, 1], [-1, 1]] }, king: Man = { hop: ALL }, rook: Man = { slide: O }, knight: Man = { hop: KNIGHT };

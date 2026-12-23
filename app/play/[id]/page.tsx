@@ -4,6 +4,7 @@ import { Suspense, type CSSProperties } from "react";
 import { games, playersText } from "@/lib/games";
 import { HISTORY } from "@/lib/history";
 import About from "@/components/About";
+import Rivals from "@/components/Rivals";
 import Sprite from "@/components/Sprite";
 import { boards, sceneOf } from "@/components/games";
 import { CASTS, looks } from "@/components/table/casts";
@@ -16,6 +17,9 @@ const SIGNS: Record<string, string[][]> = {
   xiangqi: Object.entries(HANZI).filter(([k]) => k !== "Z+").map(([k, v]) => [v.join(" "), MEN[k]]),
   shogi: Object.entries(KANJI).map(([k, v]) => [v, `${k.includes("+") ? "promoted " : ""}${k[0] === "R" ? "rook" : k[0] === "N" ? "knight" : MEN[k[0]]}`]),
 };
+
+// what the two sides are called in the games without a wooden board
+const SIDES: Record<string, [string, string]> = { "ultimate-tic-tac-toe": ["X", "O"], sim: ["Pink", "Cyan"], sprouts: ["Pink", "Cyan"], "dots-and-boxes": ["Pink", "Gold"] };
 
 export function generateStaticParams() {
   return games.map((g) => ({ id: g.id }));
@@ -62,7 +66,7 @@ async function Game({ params }: { params: Promise<{ id: string }> }) {
     <div className={`game-screen table-page scene scene-${scene}`} style={{ "--c": game.color, "--c2": game.color2 } as CSSProperties}>
       {head}
       <main className="stage">
-        <div className="surface"><Board /></div>
+        <div className="surface"><Rivals id={id} sides={SIDES[id]} you={SIDES[id] || id === "hangman" ? undefined : "Player 1"} /><Board /></div>
         {scene === "poster" && <Sprite name={game.icon} size={300} className="poster-icon" />}
       </main>
     </div>

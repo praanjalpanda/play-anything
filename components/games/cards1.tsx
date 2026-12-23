@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { CardView, Count, Gate, Hand, RANKS, SUITS, bySuit, deal, deck, same, type Card } from "@/components/kit/cards";
+import { Bot, useRival } from "@/components/Rivals";
+import { blackjackMove, bluffCards, doubts, eightsMove, fishRank, spoonsPass } from "@/lib/bot/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
 
@@ -12,7 +14,7 @@ const Seats = ({ counts, turn, label = "P", unit = "" }: { counts: number[]; tur
 
 export function War() {
   type S = { a: Card[]; b: Card[]; last: Card[]; flips: number; note: string; over: boolean };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("war");
   const start = () => { const d = deck(); setS({ a: d.slice(0, 26), b: d.slice(26), last: [], flips: 0, note: "", over: false }); };
   if (!s) return <div className="box" style={{ textAlign: "center" }}><p className="muted">Split the deck. Higher card takes both. Ties mean war.</p><div className="row"><button className="primary xl" onClick={start}>Deal ▶</button></div></div>;
 
@@ -34,7 +36,7 @@ export function War() {
       }
     }
     const over = !a.length || !b.length || flips >= 600;
-    if (over) finish("war", "win");
+    if (over) finish("war", level && a.length < b.length ? "loss" : "win");
     else feedback(note ? "medium" : "small", note ? sfx.score : sfx.flip, note || undefined);
     setS({ a, b, last, flips, note, over });
   };
@@ -59,7 +61,7 @@ export function War() {
 
 export function CrazyEights() {
   type S = { hands: Card[][]; stock: Card[]; top: Card; suit: number; turn: number; drew: boolean; choosing: number; winner: number; round: number };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("crazy-eights");
   const start = (n: number) => {
     let d = deck();
     while (d[0].r === 8) d = shuffle(d);
@@ -75,7 +77,7 @@ export function CrazyEights() {
     const c = hand[i];
     if (c.r === 8 && suit === undefined) return setS({ ...s, choosing: i });
     const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, k) => k !== i) : h));
-    if (!hands[s.turn].length) { finish("crazy-eights", "win"); return setS({ ...s, hands, top: c, winner: s.turn }); }
+    if (!hands[s.turn].length) { finish("crazy-eights", level && s.turn ? "loss" : "win"); return setS({ ...s, hands, top: c, winner: s.turn }); }
     feedback("small", sfx.place);
     setS(next({ ...s, hands, top: c, suit: suit ?? c.s }));
   };
@@ -94,7 +96,7 @@ export function CrazyEights() {
         {s.winner >= 0 ? (
           <><p className="huge">PLAYER {s.winner + 1} WINS!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
         ) : (
-          <Gate key={s.round} who={`Player ${s.turn + 1}`}>
+          <Gate key={s.round} who={`Player ${s.turn + 1}`} seat={s.turn} mine={<Hand cards={s.hands[0]} />}>
             <Hand cards={hand} live={ok} on={(_, i) => play(i)} />
             {s.choosing >= 0 && <div className="row">{SUITS.map((x, k) => <button key={x} className="xl" onClick={() => play(s.choosing, k)}>{x}</button>)}</div>}
             <div className="row">
@@ -103,6 +105,7 @@ export function CrazyEights() {
             </div>
           </Gate>
         )}
+        <Bot on={level > 0 && s.turn > 0 && s.winner < 0} step={s} act={() => { const m = eightsMove(hand, s.suit, s.top.r); if (m) play(m.i, m.suit); else if (s.drew) setS(next(s)); else draw(); }} />
       </div>
     </>
   );
@@ -110,7 +113,8 @@ export function CrazyEights() {
 
 export function GoFish() {
   type S = { hands: Card[][]; stock: Card[]; books: number[]; turn: number; target: number; log: string; round: number };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("go-fish");
+  const end = (st: S) => { if (st.books.reduce((a, b) => a + b, 0) === 13) finish("go-fish", level && st.books[0] < Math.max(...st.books) ? "loss" : "win"); };
   const books = (st: S): S => {
     const hands = st.hands.map((h) => [...h]), bk = [...st.books];
     hands.forEach((h, p) => {
@@ -130,22 +134,22 @@ export function GoFish() {
     if (!hands[t].length && stock.length) { hands[t].push(stock[0]); stock = stock.slice(1); }
     return { ...st, hands, stock, turn: t, target: n === 2 ? (t + 1) % 2 : -1, round: st.round + 1 };
   };
-  const ask = (rank: number) => {
-    const from = s.target, me = s.turn;
+  const ask = (rank: number, from = s.target) => {
+    const me = s.turn;
     const got = s.hands[from].filter((c) => c.r === rank);
     const hands = s.hands.map((h) => [...h]);
     if (got.length) {
       hands[from] = hands[from].filter((c) => c.r !== rank);
       hands[me].push(...got);
       feedback("medium", sfx.score, `+${got.length}`);
-      const st = books({ ...s, hands, log: `P${from + 1} handed over ${got.length} × ${RANKS[rank]}. Go again!` });
-      if (st.books.reduce((a, b) => a + b, 0) === 13) finish("go-fish", "win");
+      const st = books({ ...s, hands, log: `P${me + 1} asked P${from + 1} for ${RANKS[rank]}s and got ${got.length}. Go again!` });
+      end(st);
       return setS(st.hands[me].length ? st : advance(st));
     }
-    let stock = s.stock, log = `Go fish! P${from + 1} has no ${RANKS[rank]}s.`;
-    if (stock.length) { hands[me].push(stock[0]); log += stock[0].r === rank ? " You fished it, go again!" : ""; stock = stock.slice(1); }
+    let stock = s.stock, log = `P${me + 1} asked P${from + 1} for ${RANKS[rank]}s. Go fish!`;
+    if (stock.length) { hands[me].push(stock[0]); log += stock[0].r === rank ? " Fished it, go again!" : ""; stock = stock.slice(1); }
     const st = books({ ...s, hands, stock, log });
-    if (st.books.reduce((a, b) => a + b, 0) === 13) finish("go-fish", "win");
+    end(st);
     setS(hands[me].at(-1)?.r === rank && s.stock.length ? st : advance(st));
   };
 
@@ -159,13 +163,14 @@ export function GoFish() {
         {done ? (
           <><p className="huge">{s.books.filter((b) => b === best).length > 1 ? "TIE!" : `PLAYER ${s.books.indexOf(best) + 1} WINS!`}</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
         ) : (
-          <Gate key={s.round} who={`Player ${s.turn + 1}`}>
+          <Gate key={s.round} who={`Player ${s.turn + 1}`} seat={s.turn} mine={<Hand cards={[...s.hands[0]].sort(bySuit)} />}>
             <Hand cards={[...s.hands[s.turn]].sort(bySuit)} />
             {n > 2 && <div className="row">Ask {s.hands.map((h, p) => p !== s.turn && <button key={p} className={s.target === p ? "primary" : ""} onClick={() => setS({ ...s, target: p })}>P{p + 1} ({h.length})</button>)}</div>}
             {s.target >= 0 && <div className="row">for {ranks.map((r) => <button key={r} onClick={() => ask(r)}>{RANKS[r]}s</button>)}</div>}
           </Gate>
         )}
         <p className="muted">Stock: {s.stock.length}</p>
+        <Bot on={level > 0 && s.turn > 0 && !done} step={s} wait={1500} act={() => { const others = s.hands.flatMap((h, p) => (p !== s.turn && h.length ? [p] : [])); if (s.hands[s.turn].length && others.length) ask(fishRank(s.hands[s.turn]), others[Math.floor(Math.random() * others.length)]); else setS(advance(s)); }} />
       </div>
     </>
   );
@@ -179,7 +184,7 @@ const dropPairs = (h: Card[]) => {
 
 export function OldMaid() {
   type S = { hands: Card[][]; turn: number; round: number; loser: number };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("old-maid");
   const start = (n: number) => {
     const d = deck().filter((c) => !(c.s === 3 && c.r === 12));
     const hands = Array.from({ length: n }, (_, p) => dropPairs(d.filter((_, i) => i % n === p)));
@@ -195,7 +200,7 @@ export function OldMaid() {
     const [c] = hands[victim].splice(i, 1);
     hands[s.turn] = dropPairs(shuffle([...hands[s.turn], c]));
     const left = hands.filter((h) => h.length).length;
-    if (left <= 1) { finish("old-maid", "done"); return setS({ ...s, hands, loser: hands.findIndex((h) => h.length) }); }
+    if (left <= 1) { finish("old-maid", !level ? "done" : hands[0].length ? "loss" : "win"); return setS({ ...s, hands, loser: hands.findIndex((h) => h.length) }); }
     feedback("small", sfx.flip);
     setS({ hands, turn: nextWith(s.turn, hands), round: s.round + 1, loser: -1 });
   };
@@ -207,13 +212,14 @@ export function OldMaid() {
         {s.loser >= 0 ? (
           <><p className="huge">PLAYER {s.loser + 1} IS THE OLD MAID!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
         ) : (
-          <Gate key={s.round} who={`Player ${s.turn + 1}`}>
+          <Gate key={s.round} who={`Player ${s.turn + 1}`} seat={s.turn} mine={<Hand cards={s.hands[0]} />}>
             <p className="kicker">Your hand</p>
             <Hand cards={s.hands[s.turn]} />
             <p className="kicker">Take one from Player {victim + 1}</p>
             <div className="phand">{s.hands[victim].map((_, i) => <CardView key={i} back live on={() => take(i)} label={`Player ${victim + 1}'s card ${i + 1}`} />)}</div>
           </Gate>
         )}
+        <Bot on={level > 0 && s.turn > 0 && s.loser < 0} step={s} act={() => take(Math.floor(Math.random() * s.hands[victim].length))} />
       </div>
     </>
   );
@@ -221,14 +227,14 @@ export function OldMaid() {
 
 export function Bluff() {
   type S = { hands: Card[][]; pile: Card[]; claim: number; last: { p: number; cards: Card[] } | null; turn: number; picked: number[]; round: number; log: string; winner: number };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("bluff");
   const start = (n: number) => { const d = deck(); setS({ hands: Array.from({ length: n }, (_, p) => d.filter((_, i) => i % n === p)), pile: [], claim: 1, last: null, turn: 0, picked: [], round: 0, log: "", winner: -1 }); };
   if (!s) return <Count options={[3, 4, 5, 6]} pick={start} />;
   const n = s.hands.length;
 
-  const play = () => {
-    const cards = s.picked.map((i) => s.hands[s.turn][i]);
-    const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, i) => !s.picked.includes(i)) : h));
+  const play = (picked = s.picked) => {
+    const cards = picked.map((i) => s.hands[s.turn][i]);
+    const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, i) => !picked.includes(i)) : h));
     feedback("small", sfx.place);
     setS({ ...s, hands, pile: [...s.pile, ...cards], last: { p: s.turn, cards }, picked: [], log: "" });
   };
@@ -240,11 +246,11 @@ export function Bluff() {
       const lied = cards.some((c) => c.r !== s.claim);
       const loser = lied ? p : caller;
       hands[loser].push(...s.pile);
-      log = `${lied ? "Bluff!" : "Honest!"} Player ${loser + 1} picks up ${s.pile.length} cards.`;
+      log = `${lied ? "Bluff!" : "Honest!"} Player ${caller + 1} called it. Player ${loser + 1} picks up ${s.pile.length} cards.`;
       feedback("medium", sfx.down, lied ? "BLUFF!" : "HONEST!");
     }
     const pile = caller >= 0 ? [] : s.pile;
-    if (!hands[p].length) { finish("bluff", "win"); return setS({ ...s, hands, pile, last: null, winner: p, log }); }
+    if (!hands[p].length) { finish("bluff", level && p ? "loss" : "win"); return setS({ ...s, hands, pile, last: null, winner: p, log }); }
     setS({ ...s, hands, pile, last: null, turn: (p + 1) % n, claim: (s.claim % 13) + 1, round: s.round + 1, log });
   };
 
@@ -259,16 +265,23 @@ export function Bluff() {
         ) : s.last ? (
           <>
             <p className="huge">P{s.last.p + 1} CLAIMS {s.last.cards.length} × {RANKS[s.claim]}</p>
-            <div className="row">{s.hands.map((_, k) => k !== s.last!.p && <button key={k} onClick={() => resolve(k)}>P{k + 1} calls bluff</button>)}</div>
-            <div className="row"><button className="primary xl" onClick={() => resolve(-1)}>No one calls ▶</button></div>
+            {level > 0 && s.last.p === 0 ? <p className="muted">The others are making up their minds…</p> : <>
+              <div className="row">{s.hands.map((_, k) => k !== s.last!.p && !(level && k) && <button key={k} onClick={() => resolve(k)}>{level ? "Call bluff" : `P${k + 1} calls bluff`}</button>)}</div>
+              <div className="row"><button className="primary xl" onClick={() => resolve(-1)}>{level ? "Let it go ▶" : "No one calls ▶"}</button></div>
+            </>}
           </>
         ) : (
-          <Gate key={s.round} who={`Player ${s.turn + 1}`} note={`Play 1 to 4 cards face down and claim they're ${RANKS[s.claim]}s.`}>
+          <Gate key={s.round} who={`Player ${s.turn + 1}`} note={`Play 1 to 4 cards face down and claim they're ${RANKS[s.claim]}s.`} seat={s.turn} mine={<Hand cards={s.hands[0]} />}>
             <Hand cards={s.hands[s.turn]} picked={(i) => s.picked.includes(i)}
               on={(_, i) => setS({ ...s, picked: s.picked.includes(i) ? s.picked.filter((x) => x !== i) : s.picked.length < 4 ? [...s.picked, i] : s.picked })} />
-            <div className="row"><button className="primary xl" disabled={!s.picked.length} onClick={play}>Play {s.picked.length} as {RANKS[s.claim]}s</button></div>
+            <div className="row"><button className="primary xl" disabled={!s.picked.length} onClick={() => play()}>Play {s.picked.length} as {RANKS[s.claim]}s</button></div>
           </Gate>
         )}
+        <Bot on={level > 0 && s.winner < 0 && (!!s.last || s.turn > 0)} step={s} wait={1300} act={() => {
+          if (!s.last) return play(bluffCards(s.hands[s.turn], s.claim));
+          const { p, cards } = s.last, caller = shuffle(s.hands.map((_, k) => k)).find((k) => k > 0 && k !== p && doubts(s.hands[k], s.claim, cards.length, s.hands[p].length, s.pile.length));
+          if (caller !== undefined || !p) resolve(caller ?? -1);
+        }} />
       </div>
     </>
   );
@@ -282,7 +295,7 @@ const bjTotal = (h: Card[]) => {
 
 export function Blackjack() {
   type S = { chips: number[]; shoe: Card[]; hands: Card[][]; bets: number[]; dealer: Card[]; turn: number; done: boolean; log: string };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("blackjack");
   const round = (chips: number[], log = ""): S => {
     const shoe = deck().concat(deck());
     const live = chips.map((c) => c >= 10);
@@ -333,12 +346,16 @@ export function Blackjack() {
           </div>
         ))}
         <div className="row">
-          {s.done ? <button className="primary xl" onClick={() => setS(round(s.chips))}>Next hand ▶</button> : <>
+          {s.done ? level > 0 && s.chips[0] < 10 ? <button className="primary xl" onClick={() => setS(null)}>Out of chips. New game</button> : <button className="primary xl" onClick={() => setS(round(s.chips))}>Next hand ▶</button> : level > 0 && s.turn > 0 ? <p className="status">PLAYER {s.turn + 1} IS PLAYING…</p> : <>
             <button className="primary xl" onClick={() => hit()}>Hit</button>
             <button className="xl" onClick={() => setS(advance(s))}>Stand</button>
             {s.hands[s.turn].length === 2 && s.chips[s.turn] >= s.bets[s.turn] * 2 && <button className="xl" onClick={() => hit(true)}>Double</button>}
           </>}
         </div>
+        <Bot on={level > 0 && s.turn > 0 && !s.done} step={s} act={() => {
+          const h = s.hands[s.turn], total = bjTotal(h), hard = h.reduce((a, c) => a + Math.min(c.r, 10), 0), move = blackjackMove(total, total !== hard, s.dealer[0].r, h.length === 2 && s.chips[s.turn] >= s.bets[s.turn] * 2);
+          if (move === "stand") setS(advance(s)); else hit(move === "double");
+        }} />
         <p className="muted">Bet 10 a hand · dealer draws to 17 · blackjack pays 3:2</p>
       </div>
     </>
@@ -351,22 +368,32 @@ export function Speed() {
     const d = deck();
     return { hands: [d.slice(0, 5), d.slice(5, 10)], draws: [d.slice(10, 25), d.slice(25, 40)], centre: [d[40], d[41]], spares: [d.slice(42, 47), d.slice(47, 52)], sel: [-1, -1], winner: -1 };
   };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("speed");
   const near = (a: Card, b: Card) => Math.abs(a.r - b.r) === 1 || Math.abs(a.r - b.r) === 12;
 
-  const play = (p: number, pile: number) => setS((st) => {
-    if (!st || st.winner >= 0 || st.sel[p] < 0) return st;
-    const c = st.hands[p][st.sel[p]];
+  const play = (p: number, pile: number, at?: number) => setS((st) => {
+    const i = at ?? st?.sel[p] ?? -1;
+    if (!st || st.winner >= 0 || i < 0) return st;
+    const c = st.hands[p][i];
     if (!c || !near(c, st.centre[pile])) return { ...st, sel: st.sel.map((v, k) => (k === p ? -1 : v)) };
     const hands = st.hands.map((h) => [...h]), draws = st.draws.map((d) => [...d]), centre = [...st.centre];
     centre[pile] = c;
-    hands[p].splice(st.sel[p], 1);
+    hands[p].splice(i, 1);
     if (draws[p].length) hands[p].push(draws[p].shift()!);
     const won = !hands[p].length;
-    if (won) finish("speed", "win");
+    if (won) finish("speed", level && p ? "loss" : "win");
     else feedback("small", sfx.place);
-    return { ...st, hands, draws, centre, sel: [-1, -1], winner: won ? p : -1 };
+    return { ...st, hands, draws, centre, sel: level ? [p ? st.sel[0] : -1, -1] : [-1, -1], winner: won ? p : -1 };
   });
+  const reach = useEffectEvent(() => {
+    if (!s || s.winner >= 0 || Math.random() < 0.25) return;
+    for (const pile of [0, 1]) { const i = s.hands[1].findIndex((c) => near(c, s.centre[pile])); if (i >= 0) return play(1, pile, i); }
+  });
+  useEffect(() => {
+    if (!level) return;
+    const t = setInterval(() => reach(), 1500);
+    return () => clearInterval(t);
+  }, [level]);
   const pick = (p: number, i: number) => setS((st) => (st ? { ...st, sel: st.sel.map((v, k) => (k === p ? i : v)) } : st));
   const unstick = () => setS((st) => {
     if (!st) return st;
@@ -384,9 +411,9 @@ export function Speed() {
       const k = e.key.toLowerCase();
       const i1 = "12345".indexOf(k), i2 = "67890".indexOf(k);
       if (i1 >= 0) pick(0, i1);
-      else if (i2 >= 0) pick(1, i2);
+      else if (i2 >= 0 && !level) pick(1, i2);
       else if (k === "a" || k === "s") play(0, k === "a" ? 0 : 1);
-      else if (k === "k" || k === "l") play(1, k === "k" ? 0 : 1);
+      else if (!level && (k === "k" || k === "l")) play(1, k === "k" ? 0 : 1);
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
@@ -397,7 +424,7 @@ export function Speed() {
   const side = (p: number) => (
     <div className={`speed-side ${p ? "top" : ""}`}>
       <span className="kicker">Player {p + 1} · {s.hands[p].length + s.draws[p].length} left</span>
-      <Hand cards={s.hands[p]} picked={(i) => s.sel[p] === i} on={(_, i) => pick(p, i)} />
+      <Hand cards={s.hands[p]} picked={(i) => s.sel[p] === i} on={level && p ? undefined : (_, i) => pick(p, i)} />
     </div>
   );
   return (
@@ -415,7 +442,7 @@ export function Speed() {
 
 export function Spoons() {
   type S = { hands: Card[][]; stock: Card[]; queue: Card[][]; turn: number; letters: number[]; spoons: number; grabbed: number[]; act: number; loser: number };
-  const [s, setS] = useState<S | null>(null);
+  const [s, setS] = useState<S | null>(null), { level } = useRival("spoons");
   const round = (n: number, letters: number[]): S => {
     const d = deck(), live = letters.map((l, p) => (l < 5 ? p : -1)).filter((p) => p >= 0);
     const hands = letters.map(() => [] as Card[]);
@@ -450,7 +477,7 @@ export function Spoons() {
     if (grabbed.length < spoons) return setS({ ...s, grabbed, spoons });
     const loser = alive.find((q) => !grabbed.includes(q))!;
     const letters = s.letters.map((l, q) => (q === loser ? l + 1 : l));
-    if (letters.filter((l) => l < 5).length === 1) finish("spoons", "win");
+    if (letters.filter((l) => l < 5).length === 1 || (level && letters[0] > 4)) finish("spoons", level && letters[0] > 4 ? "loss" : "win");
     setS({ ...s, grabbed, spoons, letters, loser });
   };
 
@@ -461,23 +488,27 @@ export function Spoons() {
         {s.loser >= 0 ? (
           <>
             <p className="huge">P{s.loser + 1} MISSED A SPOON!</p>
-            {alive.length === 1
-              ? <><p className="prompt">Player {alive[0] + 1} wins!</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
+            {alive.length === 1 || (level > 0 && s.letters[0] > 4)
+              ? <><p className="prompt">{alive.length === 1 ? `Player ${alive[0] + 1} wins!` : "You spelled SPOON. You're out!"}</p><div className="row"><button className="primary xl" onClick={() => setS(null)}>Play again</button></div></>
               : <div className="row"><button className="primary xl" onClick={() => setS(round(n, s.letters))}>Next round ▶</button></div>}
           </>
         ) : s.spoons >= 0 ? (
           <>
             <p className="huge">GRAB A SPOON!</p>
             <p className="muted">{alive.length - 1 - s.grabbed.length} spoons left. Everyone slam your own button.</p>
-            <div className="row">{alive.map((p) => <button key={p} className={s.grabbed.includes(p) ? "" : "primary xl"} disabled={s.grabbed.includes(p)} onClick={() => grab(p)}>P{p + 1} {s.grabbed.includes(p) ? "has a spoon" : "grab"}</button>)}</div>
+            <div className="row">{alive.map((p) => <button key={p} className={s.grabbed.includes(p) ? "" : "primary xl"} disabled={s.grabbed.includes(p) || (level > 0 && p > 0)} onClick={() => grab(p)}>P{p + 1} {s.grabbed.includes(p) ? "has a spoon" : "grab"}</button>)}</div>
           </>
         ) : (
-          <Gate key={s.act} who={`Player ${s.turn + 1}`} note="Keep four cards, pass one on. Four of a kind? Grab a spoon.">
+          <Gate key={s.act} who={`Player ${s.turn + 1}`} note="Keep four cards, pass one on. Four of a kind? Grab a spoon." seat={s.turn} mine={<Hand cards={s.hands[0]} />}>
             <Hand cards={hand} on={(_, i) => pass(i)} />
             <p className="muted">Tap a card to pass it to Player {nextAlive(s.turn) + 1}.</p>
             {quad(s.hands[s.turn]) && <div className="row"><button className="primary xl" onClick={() => grab(s.turn)}>Four of a kind: grab a spoon!</button></div>}
           </Gate>
         )}
+        <Bot on={level > 0 && s.loser < 0 && (s.spoons >= 0 ? alive.some((p) => p && !s.grabbed.includes(p)) : s.turn > 0)} step={s} wait={s.spoons >= 0 ? 1200 : 650} act={() => {
+          if (s.spoons >= 0) { const slow = alive.filter((p) => p && !s.grabbed.includes(p)); return grab(slow[Math.floor(Math.random() * slow.length)]); }
+          if (quad(s.hands[s.turn])) grab(s.turn); else pass(spoonsPass(hand));
+        }} />
       </div>
     </>
   );

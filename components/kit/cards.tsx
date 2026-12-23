@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { shuffle } from "@/lib/timer";
+import { useSave } from "@/lib/arcade";
 import { MEN } from "@/components/table/Figure";
 
 export type Card = { s: number; r: number };
@@ -61,9 +62,11 @@ export function Hand({ cards, live, picked, on }: { cards: Card[]; live?: (c: Ca
 }
 
 // Hides a player's hand until they take the screen; remount with a new key each turn.
-export function Gate({ who, note, children }: { who: string; note?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  if (open) return <>{children}</>;
+// Against the computer there is nobody to hide from: seat 0 is the person, and mine stays on show while the others play.
+export function Gate({ who, note, seat, mine, children }: { who: string; note?: string; seat?: number; mine?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false), solo = useSave().rival > 0 && seat !== undefined;
+  if (solo && seat) return <><p className="status">{who.toUpperCase()} IS PLAYING…</p>{mine}</>;
+  if (open || solo) return <>{children}</>;
   return (
     <div className="box" style={{ textAlign: "center" }}>
       <p className="huge">PASS TO {who.toUpperCase()}</p>

@@ -3,7 +3,8 @@ import { any, diag, fwd, fwdDiag, fwdSide, leapGame, none, ortho, orthoFwdSide, 
 
 // without names of their own, the sides are called after the colour of their pieces
 // tap turns a click anywhere into the point it means, for boards where pieces fall into place; tally is what the score counts
-export type Table = { geo: Geo; rules: Rules; sides?: [string, string]; tap?: (p: Pos, i: number) => number; tally?: string; solo?: boolean };
+// quick is a cheaper set of rules for looking ahead, where taking the king ends the game
+export type Table = { geo: Geo; rules: Rules; sides?: [string, string]; tap?: (p: Pos, i: number) => number; tally?: string; solo?: boolean; quick?: { moves: (p: Pos) => Move[]; play: (p: Pos, m: Move) => Pos; checked: (p: Pos) => boolean } };
 const table = (cfg: LeapCfg, sides?: [string, string]): Table => ({ geo: cfg.geo, rules: leapGame(cfg), sides });
 const men = (step = any, leap = any) => ({ "": { step, leap } });
 const count = (p: Pos, s: Side) => p.b.filter((c) => own(c) === s).length;

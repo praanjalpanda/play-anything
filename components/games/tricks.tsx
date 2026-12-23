@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { Bot, useRival } from "@/components/Rivals";
 import { Gate, type Card, CardFace } from "@/components/kit/cards";
 import { shuffle } from "@/lib/timer";
 import { feedback, finish, sfx } from "@/lib/arcade";
@@ -19,6 +20,58 @@ const ace = (c: Card) => (c.r === 1 ? 14 : c.r);
 const team = (p: number) => p % 2;
 
 const never = () => () => {};
+const shy = (cfg: Cfg) => cfg.noLeadSuit ?? (cfg.bid === "spades" ? 0 : -1);
+const strength = (cfg: Cfg, s: St, c: Card, lead: number) => (c.s === s.trump ? 200 : c.s === lead ? 100 : 0) + cfg.power(c);
+
+function allowed(cfg: Cfg, s: St, c: Card): boolean {
+  const hand = s.hands[s.turn], led = s.trick[0]?.c.s;
+  if (s.phase !== "play") return false;
+  if (led !== undefined) return c.s === led || !hand.some((x) => x.s === led);
+  if (cfg.firstCard && s.tricks.every((t) => t === 0)) return c.s === cfg.firstCard.s && c.r === cfg.firstCard.r;
+  return c.s !== shy(cfg) || s.broken || hand.every((x) => x.s === shy(cfg));
+}
+// lays one card; the fourth one settles the trick, and the winner leads next
+function lay(cfg: Cfg, s: St, i: number): St {
+  const c = s.hands[s.turn][i], hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, k) => k !== i) : h)), trick = [...s.trick, { p: s.turn, c }], broken = s.broken || c.s === shy(cfg) || c.s === s.trump, act = s.act + 1;
+  if (trick.length < 4) return { ...s, hands, trick, broken, turn: (s.turn + 1) % 4, act };
+  const lead = trick[0].c.s, win = trick.reduce((a, b) => (strength(cfg, s, b.c, lead) > strength(cfg, s, a.c, lead) ? b : a)).p;
+  return { ...s, hands, trick: [], broken, act, leader: win, turn: win, taken: s.taken.map((t, p) => (p === win ? [...t, ...trick.map((x) => x.c)] : t)), tricks: s.tricks.map((t, p) => (p === win ? t + 1 : t)) };
+}
+
+// Deals the cards it can't see at random many times over, plays each deal out, and keeps the card that does best
+function botCard(cfg: Cfg, s: St): number {
+  const me = s.turn, can = s.hands[me].flatMap((c, i) => (allowed(cfg, s, c) ? [i] : []));
+  if (can.length === 1) return can[0];
+  const known = [...s.hands[me], ...s.taken.flat(), ...s.trick.map((x) => x.c)].map((c) => c.s * 20 + c.r), hidden = cfg.makeDeck().filter((c) => !known.includes(c.s * 20 + c.r));
+  const total = new Map(can.map((i) => [i, 0])), end = performance.now() + 160;
+  for (let g = 0; g < 60 && (g < 6 || performance.now() < end); g++) {
+    let k = 0;
+    const deal = shuffle(hidden), hands = s.hands.map((h, p) => (p === me ? h : deal.slice(k, (k += h.length))));
+    for (const i of can) {
+      let q = lay(cfg, { ...s, hands }, i);
+      while (q.hands.some((h) => h.length)) {
+        const hand = q.hands[q.turn], open = hand.flatMap((c, j) => (allowed(cfg, q, c) ? [j] : [])), lead = q.trick[0]?.c.s, pick = open[Math.floor(Math.random() * open.length)];
+        // mostly sensible: the last to play wins cheaply or throws its lowest
+        if (lead === undefined || Math.random() < 0.4) { q = lay(cfg, q, pick); continue; }
+        const high = Math.max(...q.trick.map((x) => strength(cfg, q, x.c, lead))), sorted = open.sort((a, b) => strength(cfg, q, hand[a], lead) - strength(cfg, q, hand[b], lead)), over = sorted.find((j) => strength(cfg, q, hand[j], lead) > high);
+        q = lay(cfg, q, cfg.lowWins ? [...sorted].reverse().find((j) => strength(cfg, q, hand[j], lead) < high) ?? sorted[0] : over !== undefined && !(cfg.teams && q.trick.length > 1 && strength(cfg, q, q.trick[q.trick.length - 2].c, lead) === high) ? over : sorted[0]);
+      }
+      const out = cfg.round(q), v = cfg.teams ? out[team(me)] - out[1 - team(me)] + (cfg.bid === "29" ? 0.02 * [me, (me + 2) % 4].reduce((a, p) => a + q.taken[p].reduce((b, c) => b + (V29[c.r] ?? 0), 0), 0) : 0) : (out[me] * 4 - out.reduce((a, b) => a + b, 0)) * (cfg.lowWins ? -1 : 1);
+      total.set(i, total.get(i)! + v);
+    }
+  }
+  return can.reduce((a, b) => (total.get(b)! > total.get(a)! ? b : a));
+}
+const suitOf = (hand: Card[], t: number) => hand.filter((c) => c.s === t);
+const trumpPick = (cfg: Cfg, hand: Card[]) => [0, 1, 2, 3].reduce((a, b) => { const v = (t: number) => suitOf(hand, t).length * 10 + suitOf(hand, t).reduce((n, c) => n + cfg.power(c), 0); return v(b) > v(a) ? b : a; });
+const spadesBid = (hand: Card[]) => {
+  const n = [0, 1, 2, 3].reduce((v, t) => { const l = suitOf(hand, t), has = (r: number) => l.some((c) => c.r === r); return v + (has(1) ? 1 : 0) + (has(13) && l.length > 1 ? 0.75 : 0) + (has(12) && l.length > 2 ? 0.35 : 0) + (t ? (l.length < 2 && suitOf(hand, 0).length > 2 ? 0.6 : 0) : Math.max(0, l.length - 3) * 0.8); }, 0);
+  return Math.max(1, Math.round(n));
+};
+const twentyNineBid = (hand: Card[], top: number) => {
+  const worth = 14 + Math.max(...[0, 1, 2, 3].map((t) => { const l = suitOf(hand, t); return l.length * 1.3 + (l.some((c) => c.r === 11) ? 2 : 0) + (l.some((c) => c.r === 9) ? 1 : 0); })) + hand.reduce((a, c) => a + (V29[c.r] ?? 0) * 0.3, 0) - 2.5;
+  return worth > top ? Math.max(16, top + 1) : 0;
+};
 
 function TrickGame({ cfg }: { cfg: Cfg }) {
   const fresh = (scores = [0, 0, 0, 0]): St => {
@@ -29,44 +82,25 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
     const leader = cfg.firstCard ? hands.findIndex((h) => h.some((c) => c.s === cfg.firstCard!.s && c.r === cfg.firstCard!.r)) : 0;
     return { hands, trick: [], leader, turn: cfg.bid ? 0 : leader, taken: [[], [], [], []], tricks: [0, 0, 0, 0], scores, broken: false, bids: [-1, -1, -1, -1], trump: cfg.trump ?? -1, phase: cfg.bid ? "bid" : "play", act: 0, log: "", reserve };
   };
-  const [s, setS] = useState<St>(fresh);
+  const [s, setS] = useState<St>(fresh), { level } = useRival(cfg.id), bot = level > 0 && s.turn > 0 && s.phase !== "end";
   // Hearts shows who holds the 2♣, and that random deal can't match the prerendered page
   const inBrowser = useSyncExternalStore(never, () => true, () => false);
   const hand = s.hands[s.turn];
-  const led = s.trick[0]?.c.s;
-  const legal = (c: Card) => {
-    if (s.phase !== "play") return false;
-    if (led !== undefined) return c.s === led || !hand.some((x) => x.s === led);
-    if (cfg.firstCard && s.tricks.every((t) => t === 0) && !s.trick.length) return c.s === cfg.firstCard.s && c.r === cfg.firstCard.r;
-    const noLead = cfg.noLeadSuit ?? (cfg.bid === "spades" ? 0 : -1);
-    return c.s !== noLead || s.broken || hand.every((x) => x.s === noLead);
-  };
-  const strength = (c: Card, lead: number) => (c.s === s.trump ? 200 : c.s === lead ? 100 : 0) + cfg.power(c);
-
+  const legal = (c: Card) => allowed(cfg, s, c);
   const play = (i: number) => {
     const c = hand[i];
     if (!legal(c)) return;
-    const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((_, k) => k !== i) : h));
-    const trick = [...s.trick, { p: s.turn, c }];
-    const broken = s.broken || c.s === (cfg.noLeadSuit ?? (cfg.bid === "spades" ? 0 : -1)) || c.s === s.trump;
-    if (trick.length < 4) {
-      feedback("small", sfx.place);
-      return setS({ ...s, hands, trick, broken, turn: (s.turn + 1) % 4, act: s.act + 1, log: "" });
+    const st = lay(cfg, s, i);
+    if (st.trick.length) { feedback("small", sfx.place); return setS({ ...st, log: "" }); }
+    const log = `Player ${st.turn + 1} took the trick: ${[...s.trick, { p: s.turn, c }].map((x) => `${cfg.label(x.c.r)}${cfg.suits[x.c.s]}`).join(" ")}`;
+    feedback("medium", sfx.score, `P${st.turn + 1}`);
+    if (st.hands.some((h) => h.length)) return setS({ ...st, log });
+    const delta = cfg.round(st), scores = st.scores.map((v, k) => v + delta[k]);
+    if (cfg.single || scores.some((v) => (cfg.lowWins ? v >= cfg.target : Math.abs(v) >= cfg.target))) {
+      const l = cfg.teams ? scores.slice(0, 2) : scores;
+      finish(cfg.id, level && l[0] !== (cfg.lowWins ? Math.min(...l) : Math.max(...l)) ? "loss" : "win");
     }
-    const lead = trick[0].c.s;
-    const win = trick.reduce((a, b) => (strength(b.c, lead) > strength(a.c, lead) ? b : a)).p;
-    const taken = s.taken.map((t, p) => (p === win ? [...t, ...trick.map((x) => x.c)] : t));
-    const tricks = s.tricks.map((t, p) => (p === win ? t + 1 : t));
-    feedback("medium", sfx.score, `P${win + 1}`);
-    const st: St = { ...s, hands, trick: [], taken, tricks, broken, leader: win, turn: win, act: s.act + 1, log: `Player ${win + 1} took the trick: ${trick.map((x) => `${cfg.label(x.c.r)}${cfg.suits[x.c.s]}`).join(" ")}` };
-    if (hands.every((h) => !h.length)) {
-      const delta = cfg.round(st);
-      const scores = st.scores.map((v, k) => v + delta[k]);
-      const done = cfg.single || scores.some((v) => (cfg.lowWins ? v >= cfg.target : Math.abs(v) >= cfg.target));
-      if (done) finish(cfg.id, "win");
-      return setS({ ...st, scores, phase: "end", log: `${st.log}. Round over: ${labels.map((l, k) => `${l} ${delta[k] >= 0 ? "+" : ""}${delta[k]}`).join(", ")}.` });
-    }
-    setS(st);
+    setS({ ...st, scores, phase: "end", log: `${log}. Round over: ${labels.map((l, k) => `${l} ${delta[k] >= 0 ? "+" : ""}${delta[k]}`).join(", ")}.` });
   };
 
   const bid = (v: number) => {
@@ -121,7 +155,7 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
               : <button className="primary xl" onClick={() => setS(fresh(s.scores))}>Next round ▶</button>}
           </div>
         ) : (
-          <Gate key={s.act} who={`Player ${s.turn + 1}`}>
+          <Gate key={s.act} who={`Player ${s.turn + 1}`} seat={s.turn} mine={<div className="phand">{s.hands[0].map((c) => face(c))}</div>}>
             <div className="phand">{hand.map((c, i) => face(c, legal(c) ? () => play(i) : undefined, legal(c)))}</div>
             {s.phase === "bid" && cfg.bid === "spades" && (
               <div className="letters">{Array.from({ length: 14 }, (_, v) => <button key={v} onClick={() => bid(v)}>{v}</button>)}</div>
@@ -135,6 +169,11 @@ function TrickGame({ cfg }: { cfg: Cfg }) {
             {s.phase === "trump" && <div className="row">{cfg.suits.map((x, k) => <button key={x} className="xl" onClick={() => chooseTrump(k)}>{x}</button>)}</div>}
           </Gate>
         )}
+        <Bot on={bot} step={s} wait={s.trick.length ? 700 : 1300} act={() => {
+          if (s.phase === "play") return play(botCard(cfg, s));
+          if (s.phase === "trump") return chooseTrump(trumpPick(cfg, hand));
+          bid(cfg.bid === "spades" ? spadesBid(hand) : twentyNineBid(hand, topBid));
+        }} />
         <p className="muted">{cfg.rules}</p>
       </div>
     </>
